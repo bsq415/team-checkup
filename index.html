@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>战队体检看板</title>
+<script>
+  // 数据文件写错时给出提示（必须放在最前面）
+  window.__errs = [];
+  window.addEventListener("error", function (e) {
+    var msg = (e && e.message) || "未知错误";
+    var file = (e && e.filename) ? e.filename.split("/").pop() : "";
+    window.__errs.push(file ? file + "：" + msg + (e.lineno ? "（第 " + e.lineno + " 行附近）" : "") : msg);
+    var box = document.getElementById("error");
+    if (box) { box.hidden = false; box.innerHTML = "<b>页面加载出错</b><p>" + window.__errs.join("<br>") + "</p><p>多半是 data.js 或 notes.js 格式写错了：检查逗号、引号、括号是否成对，是否误用了中文标点。</p>"; }
+  });
+  try { var t = localStorage.getItem("theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f4f4f1; --surface: #fcfcfb; --surface-2: #f0efec;
+    --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10);
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+    --good: #006300; --bad: #d03b3b; --warn-bg: #fff4d6; --warn-ink: #6b4a00;
+    --tint: 42,120,214; --accent: #2a78d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --surface-2: #232322;
+      --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+      --good: #0ca30c; --bad: #e66767; --warn-bg: #3a2f12; --warn-ink: #f3d48a;
+      --tint: 57,135,229; --accent: #3987e5;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --surface-2: #232322;
+    --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+    --good: #0ca30c; --bad: #e66767; --warn-bg: #3a2f12; --warn-ink: #f3d48a;
+    --tint: 57,135,229; --accent: #3987e5;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 15px/1.6 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 16px 14px 48px; }
+  h1 { font-size: 24px; margin: 0; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  h3 { font-size: 15px; margin: 16px 0 6px; }
+  p { margin: 6px 0; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  .muted { color: var(--muted); }
+  .sub { color: var(--ink-2); font-size: 13px; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  header.top { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 12px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .seg button { border: 0; background: transparent; color: var(--ink-2); padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+  .btn { border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .btn:hover, .seg button:hover { color: var(--ink); }
+
+  nav.toc { position: sticky; top: 0; z-index: 5; background: var(--page); padding: 8px 0; margin-bottom: 8px; overflow-x: auto; white-space: nowrap; border-bottom: 1px solid var(--border); }
+  nav.toc a { color: var(--ink-2); text-decoration: none; font-size: 13px; margin-right: 14px; }
+  nav.toc a:hover { color: var(--ink); }
+
+  section.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 14px 0; scroll-margin-top: 48px; }
+  .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 10px; }
+
+  #error { background: #fde8e8; color: #7a1010; border: 1px solid #f3b4b4; border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
+  #warnings { background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 13px; }
+
+  /* 排名卡片 */
+  .rank-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .pcard { border: 1px solid var(--border); border-left: 4px solid var(--c); border-radius: 10px; padding: 12px 12px 10px; background: var(--surface); }
+  .pcard .row1 { display: flex; align-items: baseline; gap: 8px; }
+  .pcard .rk { font-size: 26px; font-weight: 700; line-height: 1; }
+  .pcard .nm { font-size: 18px; font-weight: 700; }
+  .badge { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--ink-2); }
+  .pcard .score { margin-left: auto; text-align: right; }
+  .pcard .score b { font-size: 20px; }
+  .pcard .stats { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin: 6px 0 2px; }
+  .pcard .stats b { color: var(--ink); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); vertical-align: middle; margin-right: 5px; }
+
+  /* 表格 */
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 10px; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
+  th, td { padding: 7px 10px; text-align: center; white-space: nowrap; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+  thead th { background: var(--surface-2); color: var(--ink-2); font-weight: 600; position: sticky; top: 0; }
+  tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+  th.rowh, td.rowh { text-align: left; position: sticky; left: 0; background: var(--surface); z-index: 1; color: var(--ink-2); font-weight: 500; }
+  thead th.rowh { background: var(--surface-2); z-index: 2; }
+  td.best { font-weight: 700; color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+  td.wrap-cell { white-space: normal; min-width: 160px; text-align: left; }
+  .b1 { background: rgba(var(--tint), 0.14); }
+  .b2 { background: rgba(var(--tint), 0.32); }
+  .b3 { background: rgba(var(--tint), 0.58); }
+  .res-w { color: var(--good); font-weight: 600; }
+  .res-l { color: var(--bad); font-weight: 600; }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-2); margin: 8px 0 0; align-items: center; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid var(--border); }
+
+  /* 图表 */
+  .chart-wrap { position: relative; }
+  .chart-wrap svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+  .series-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .series-legend button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  .series-legend button[aria-pressed="false"] { opacity: 0.4; }
+  .series-legend .sw-line { width: 16px; height: 3px; border-radius: 2px; background: var(--c); }
+  .tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border); box-shadow: 0 4px 14px rgba(0,0,0,0.14); border-radius: 8px; padding: 8px 10px; font-size: 12px; min-width: 150px; z-index: 3; }
+  .tip .t-head { color: var(--ink-2); margin-bottom: 4px; }
+  .tip .t-row { display: flex; align-items: center; gap: 6px; }
+  .tip .t-row b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+  svg text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+  svg .lbl { fill: var(--ink-2); font-size: 12px; }
+
+  /* 个人体检 */
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .tabs button { display: inline-flex; align-items: center; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--c); box-shadow: inset 0 -3px 0 var(--c); font-weight: 600; }
+  .pp-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; }
+  .pp-head .nm { font-size: 22px; font-weight: 700; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+  .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+  .kv div { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+  .kv .k { font-size: 12px; color: var(--ink-2); }
+  .kv .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kv .r { font-size: 12px; color: var(--muted); }
+  .goal { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); margin: 6px 0; font-size: 14px; }
+  .goal .st { margin-left: auto; font-weight: 600; }
+  .goal .ok { color: var(--good); }
+  .goal .no { color: var(--bad); }
+  .box { border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+  .box h3 { margin-top: 2px; }
+  .issue { border-left: 3px solid var(--accent); padding: 4px 12px; margin: 10px 0; }
+  .issue b { display: block; }
+  details summary { cursor: pointer; color: var(--ink-2); }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 id="title">战队体检看板</h1>
+      <div class="sub" id="meta">加载中…</div>
+    </div>
+    <div class="controls">
+      <span class="sub">统计范围</span>
+      <div class="seg" id="winSeg" role="group" aria-label="统计范围">
+        <button data-win="5">近5场</button>
+        <button data-win="10">近10场</button>
+        <button data-win="20">近20场</button>
+        <button data-win="0">全部</button>
+      </div>
+      <button class="btn" id="themeBtn" type="button">切换深浅色</button>
+    </div>
+  </header>
+
+  <div id="error" hidden></div>
+  <div id="warnings" hidden></div>
+
+  <nav class="toc">
+    <a href="#s-rank">实力排名</a><a href="#s-table">数据总表</a><a href="#s-trend">状态走势</a><a href="#s-shared">同局对比</a><a href="#s-player">个人体检</a><a href="#s-maps">地图池</a><a href="#s-team">团队问题</a><a href="#s-detail">逐场明细</a><a href="#s-help">指标说明</a>
+  </nav>
+
+  <section class="card" id="s-rank">
+    <div class="card-head"><h2>实力排名</h2><span class="sub">名次和评分为教练评估；卡片里的数字随数据自动更新</span></div>
+    <div class="rank-grid" id="rankCards"></div>
+    <details style="margin-top:12px"><summary>排名依据</summary><ul id="rankNotes"></ul></details>
+  </section>
+
+  <section class="card" id="s-table">
+    <div class="card-head"><h2>数据总表</h2><span class="sub" id="tableSub"></span></div>
+    <div class="scroll"><table id="sumTable"></table></div>
+    <p class="sub">带下划线的加粗数字是该项全队最好。“全员同局”指所有选手都在场的比赛，最能公平比较。</p>
+  </section>
+
+  <section class="card" id="s-trend">
+    <div class="card-head"><h2>表现分走势</h2><span class="sub">最近 30 场比赛（按时间顺序），点名字可隐藏 / 显示；点图或把鼠标放上去看每场详情；虚线 = 中间有比赛没参加</span></div>
+    <div class="series-legend" id="trendLegend"></div>
+    <div class="chart-wrap" id="trend"></div>
+  </section>
+
+  <section class="card" id="s-shared">
+    <div class="card-head"><h2>同局对比</h2><button class="btn" id="sharedToggle" type="button"></button></div>
+    <div class="scroll"><table id="sharedTable"></table></div>
+    <div class="legend-row" id="bandLegend"></div>
+  </section>
+
+  <section class="card" id="s-player">
+    <div class="card-head"><h2>个人体检</h2><span class="sub" id="playerSub"></span></div>
+    <div class="tabs" id="playerTabs" role="tablist"></div>
+    <div id="playerPanel"></div>
+  </section>
+
+  <section class="card" id="s-maps">
+    <div class="card-head"><h2>地图池</h2><span class="sub">格子里是各人在这张图的最新地图评分（长期水平），下方小字是统计范围内在这张图的平均表现分</span></div>
+    <div class="scroll"><table id="mapTable"></table></div>
+    <div class="legend-row"><span><i class="sw b3"></i>S（≥420）</span><span><i class="sw b2"></i>A（315–419）</span><span><i class="sw b1"></i>B（&lt;315）</span></div>
+  </section>
+
+  <section class="card" id="s-team">
+    <div class="card-head"><h2>团队问题</h2><span class="sub" id="teamSub"></span></div>
+    <div id="teamIssues"></div>
+  </section>
+
+  <section class="card" id="s-detail">
+    <div class="card-head"><h2>逐场明细</h2><span class="sub">全部比赛，最新的在最上面</span></div>
+    <div class="tabs" id="detailTabs" role="tablist"></div>
+    <div class="scroll"><table id="detailTable"></table></div>
+  </section>
+
+  <section class="card" id="s-help">
+    <h2>指标说明</h2>
+    <ul>
+      <li><b>表现分（0–500）</b>：游戏给的单局综合分。250 左右是同水平平均，330–420 优秀，420 以上顶级。</li>
+      <li><b>伤害 / 击败 / 阵亡 / 补枪 / 助攻 / 技能 / 下包 / 拆包</b>：都是「每回合」数值。击败、阵亡是游戏的“调整后”数值；阵亡越低越好。</li>
+      <li><b>击败阵亡比</b>：平均击败 ÷ 平均阵亡，大于 1 说明换得过。</li>
+      <li><b>地图评分</b>：每张图的长期累计评分（S ≥420，A 315–419，B &lt;315），代表长期水平。</li>
+      <li><b>残局</b>：荣誉里「力克千钧」的次数合计；<b>王牌</b>：「王牌精锐」次数合计。</li>
+      <li><b>统计范围</b>：「近 10 场」指每个人自己最近打的 10 场，所以不同人的场次可能不完全相同；要公平比较请看「全员同局」。</li>
+      <li>名次、教练评分、雷达图、优缺点是教练主观评估，写在 notes.js 里，需要手动更新。</li>
+    </ul>
+  </section>
+
+  <footer id="footer">数据来源：游戏内「比赛详情 → 表现」页面 · 页面数据自动计算</footer>
+</div>
+
+<script src="data.js"></script>
+<script src="notes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
