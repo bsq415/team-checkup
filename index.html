@@ -2,11 +2,11 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>战队体检看板</title>
+<meta name="theme-color" content="#07090c">
+<title>战队体检报告</title>
 <script>
-  // 数据文件写错时给出提示（必须放在最前面）
   window.__errs = [];
   window.addEventListener("error", function (e) {
     var msg = (e && e.message) || "未知错误";
@@ -18,229 +18,382 @@
   try { var t = localStorage.getItem("theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
 </script>
 <style>
+  /* ---------- 颜色（深色为默认，浅色可切换；选手配色经过色弱校验） ---------- */
   :root {
-    color-scheme: light;
-    --page: #f4f4f1; --surface: #fcfcfb; --surface-2: #f0efec;
-    --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
-    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10);
-    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
-    --good: #006300; --bad: #d03b3b; --warn-bg: #fff4d6; --warn-ink: #6b4a00;
-    --tint: 42,120,214; --accent: #2a78d6;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      color-scheme: dark;
-      --page: #0d0d0d; --surface: #1a1a19; --surface-2: #232322;
-      --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
-      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
-      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
-      --good: #0ca30c; --bad: #e66767; --warn-bg: #3a2f12; --warn-ink: #f3d48a;
-      --tint: 57,135,229; --accent: #3987e5;
-    }
-  }
-  :root[data-theme="dark"] {
     color-scheme: dark;
-    --page: #0d0d0d; --surface: #1a1a19; --surface-2: #232322;
+    --page: #07090c; --surface: #0f1217; --surface-2: #161a21; --surface-3: #1e232c;
     --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
-    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
-    --good: #0ca30c; --bad: #e66767; --warn-bg: #3a2f12; --warn-ink: #f3d48a;
-    --tint: 57,135,229; --accent: #3987e5;
+    --grid: #252a32; --axis: #3a3f48; --border: rgba(255,255,255,0.09); --border-2: rgba(255,255,255,0.16);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181;
+    --r-duel: #e66767; --r-init: #0ca30c; --r-ctrl: #9085e9; --r-sent: #898781;
+    --good: #0ca30c; --bad: #e66767; --good-bg: rgba(12,163,12,0.16); --bad-bg: rgba(230,103,103,0.16);
+    --heat: 240,239,236; --glow-a: rgba(57,135,229,0.20); --glow-b: rgba(213,81,129,0.14); --glow-c: rgba(25,158,112,0.12);
+    --warn-bg: #3a2f12; --warn-ink: #f3d48a;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --page: #f3f2ee; --surface: #fcfcfb; --surface-2: #f0efec; --surface-3: #e7e6e1;
+    --ink: #0b0b0b; --ink-2: #52514e; --muted: #77756f;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --border-2: rgba(11,11,11,0.18);
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4;
+    --r-duel: #e34948; --r-init: #008300; --r-ctrl: #6250d6; --r-sent: #77756f;
+    --good: #006300; --bad: #d03b3b; --good-bg: rgba(0,131,0,0.12); --bad-bg: rgba(208,59,59,0.12);
+    --heat: 11,11,11; --glow-a: rgba(42,120,214,0.14); --glow-b: rgba(232,123,164,0.14); --glow-c: rgba(27,175,122,0.10);
+    --warn-bg: #fff4d6; --warn-ink: #6b4a00;
   }
 
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body {
     margin: 0; background: var(--page); color: var(--ink);
-    font: 15px/1.6 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    font: 15px/1.65 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", sans-serif;
+    overflow-x: hidden;
   }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 16px 14px 48px; }
-  h1 { font-size: 24px; margin: 0; }
-  h2 { font-size: 18px; margin: 0 0 4px; }
-  h3 { font-size: 15px; margin: 16px 0 6px; }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(900px 600px at 8% -10%, var(--glow-a), transparent 60%),
+      radial-gradient(800px 500px at 100% 10%, var(--glow-b), transparent 60%),
+      radial-gradient(700px 600px at 50% 110%, var(--glow-c), transparent 60%),
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 64px 64px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 64px 64px;
+    opacity: 0.9;
+    -webkit-mask-image: linear-gradient(#000, rgba(0,0,0,0.35));
+            mask-image: linear-gradient(#000, rgba(0,0,0,0.35));
+  }
+  .num, .display-num { font-family: "Bahnschrift", "DIN Alternate", "DIN Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 18px 60px; }
+  a { color: inherit; }
+  h2, h3 { margin: 0; }
   p { margin: 6px 0; }
   ul { margin: 6px 0; padding-left: 20px; }
-  li { margin: 3px 0; }
+  li { margin: 4px 0; }
   .muted { color: var(--muted); }
   .sub { color: var(--ink-2); font-size: 13px; }
-  .num { font-variant-numeric: tabular-nums; }
+  .tiny { font-size: 12px; color: var(--muted); }
 
-  header.top { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 12px; }
-  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
-  .seg button { border: 0; background: transparent; color: var(--ink-2); padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
-  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
-  .btn { border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
-  .btn:hover, .seg button:hover { color: var(--ink); }
+  /* ---------- 顶栏 ---------- */
+  .topbar { background: var(--page); position: sticky; top: 0; z-index: 20; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: color-mix(in srgb, var(--page) 78%, transparent); border-bottom: 1px solid var(--border); }
+  .topbar .in { max-width: 1240px; margin: 0 auto; padding: 8px 18px; display: flex; align-items: center; gap: 14px; }
+  .brand { font-weight: 900; letter-spacing: 0.08em; font-size: 13px; white-space: nowrap; }
+  .brand i { font-style: normal; color: var(--muted); font-weight: 600; margin-left: 6px; }
+  .toc { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; }
+  .toc::-webkit-scrollbar { display: none; }
+  .toc a { text-decoration: none; color: var(--ink-2); font-size: 13px; padding: 5px 9px; border-radius: 999px; white-space: nowrap; }
+  .toc a:hover, .toc a.on { color: var(--ink); background: var(--surface-3); }
+  .controls { display: flex; gap: 8px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--border-2); border-radius: 999px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; color: var(--ink-2); padding: 5px 11px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--page); font-weight: 700; }
+  .iconbtn { border: 1px solid var(--border-2); background: transparent; color: var(--ink-2); border-radius: 999px; width: 32px; height: 30px; cursor: pointer; font-size: 15px; }
+  @media (max-width: 860px) {
+    .topbar .in { flex-wrap: wrap; gap: 6px 10px; }
+    .toc { order: 3; flex-basis: 100%; }
+    .brand { flex: 1; }
+  }
 
-  nav.toc { position: sticky; top: 0; z-index: 5; background: var(--page); padding: 8px 0; margin-bottom: 8px; overflow-x: auto; white-space: nowrap; border-bottom: 1px solid var(--border); }
-  nav.toc a { color: var(--ink-2); text-decoration: none; font-size: 13px; margin-right: 14px; }
-  nav.toc a:hover { color: var(--ink); }
+  #error { background: #5a1717; color: #ffdcdc; border-radius: 12px; padding: 12px 16px; margin: 14px 0; }
+  #warnings { background: var(--warn-bg); color: var(--warn-ink); border-radius: 12px; padding: 10px 16px; margin: 14px 0; font-size: 13px; }
 
-  section.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 14px 0; scroll-margin-top: 48px; }
-  .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 10px; }
+  /* ---------- 首屏 ---------- */
+  .hero { padding: 54px 0 24px; position: relative; }
+  .kicker { display: inline-flex; gap: 10px; align-items: center; font-size: 12px; letter-spacing: 0.22em; color: var(--ink-2); text-transform: uppercase; }
+  .kicker::before { content: ""; width: 28px; height: 2px; background: linear-gradient(90deg, var(--s1), var(--s5)); }
+  .hero h1 { font-size: clamp(44px, 9vw, 116px); line-height: 0.95; margin: 14px 0 8px; font-weight: 900; letter-spacing: -0.02em; }
+  .hero h1 .outline { color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
+  .hero h1 .grad { background: linear-gradient(100deg, var(--s1), var(--s3) 35%, var(--s4) 60%, var(--s2) 80%, var(--s5)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero .meta { color: var(--ink-2); font-size: 14px; max-width: 760px; }
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 30px; }
+  @media (max-width: 900px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 520px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { border: 1px solid var(--border); background: var(--surface); background: color-mix(in srgb, var(--surface) 82%, transparent); border-radius: 14px; padding: 12px 14px; position: relative; overflow: hidden; }
+  .kpi .k { font-size: 12px; color: var(--ink-2); }
+  .kpi .v { font-size: clamp(28px, 3.4vw, 40px); font-weight: 700; line-height: 1.1; }
+  .kpi .v small { font-size: 14px; color: var(--ink-2); font-weight: 500; margin-left: 2px; }
+  .kpi .d { font-size: 12px; color: var(--muted); }
+  .form { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+  .chip.W { background: var(--good-bg); color: var(--good); }
+  .chip.L { background: var(--bad-bg); color: var(--bad); }
+  .chip.D { background: var(--surface-3); color: var(--ink-2); }
 
-  #error { background: #fde8e8; color: #7a1010; border: 1px solid #f3b4b4; border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
-  #warnings { background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 13px; }
+  .marquee { margin-top: 26px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); overflow: hidden; white-space: nowrap; position: relative; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .marquee .track { display: inline-flex; gap: 0; animation: slide 60s linear infinite; padding: 10px 0; }
+  .marquee:hover .track { animation-play-state: paused; }
+  .marquee .it { padding: 0 22px; font-size: 13px; color: var(--ink-2); border-right: 1px solid var(--border); }
+  .marquee .it b { color: var(--ink); font-weight: 700; margin-left: 6px; }
+  .marquee .it .W { color: var(--good); } .marquee .it .L { color: var(--bad); }
+  @keyframes slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .marquee .track { animation: none; } }
 
-  /* 排名卡片 */
-  .rank-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-  .pcard { border: 1px solid var(--border); border-left: 4px solid var(--c); border-radius: 10px; padding: 12px 12px 10px; background: var(--surface); }
-  .pcard .row1 { display: flex; align-items: baseline; gap: 8px; }
-  .pcard .rk { font-size: 26px; font-weight: 700; line-height: 1; }
-  .pcard .nm { font-size: 18px; font-weight: 700; }
-  .badge { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--ink-2); }
-  .pcard .score { margin-left: auto; text-align: right; }
-  .pcard .score b { font-size: 20px; }
-  .pcard .stats { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin: 6px 0 2px; }
-  .pcard .stats b { color: var(--ink); }
-  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); vertical-align: middle; margin-right: 5px; }
+  /* ---------- 板块 ---------- */
+  section.blk { margin: 26px 0; scroll-margin-top: 70px; }
+  .blk-head { display: flex; align-items: flex-end; gap: 16px; margin: 40px 0 14px; flex-wrap: wrap; }
+  .blk-no { font-size: 56px; line-height: 0.8; font-weight: 800; color: transparent; -webkit-text-stroke: 1px var(--border-2); }
+  .blk-title h2 { font-size: clamp(22px, 2.6vw, 30px); font-weight: 900; letter-spacing: 0.01em; }
+  .blk-title .sub { margin-top: 2px; }
+  .blk-head .right { margin-left: auto; }
+  .card { background: var(--surface); background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--border); border-radius: 18px; padding: 18px; position: relative; }
+  .card + .card { margin-top: 14px; }
+  .card h3 { font-size: 15px; font-weight: 800; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .card h3 .tiny { font-weight: 400; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 900px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  .grid2 > *, .grid3 > *, .pp-top > *, .rank-grid > *, .kpis > * { min-width: 0; }
+  .hero h1 { overflow-wrap: anywhere; }
+  .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
 
-  /* 表格 */
-  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 10px; }
+  /* ---------- 排名卡 ---------- */
+  .rank-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  @media (max-width: 1100px) { .rank-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 700px) { .rank-grid { grid-template-columns: 1fr; } }
+  .pcard { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 16px; position: relative; overflow: hidden; cursor: pointer; transition: transform .25s ease, border-color .25s ease; }
+  .pcard:hover { transform: translateY(-3px); border-color: var(--c); }
+  .pcard::after { content: ""; position: absolute; inset: auto -40% -60% auto; width: 220px; height: 220px; background: radial-gradient(circle, var(--c), transparent 65%); opacity: 0.18; pointer-events: none; }
+  .pcard .rk { font-size: 64px; line-height: 0.8; font-weight: 800; color: transparent; -webkit-text-stroke: 1.5px var(--c); }
+  .pcard .nm { font-size: 22px; font-weight: 900; margin-top: 10px; display: flex; align-items: center; gap: 8px; }
+  .pcard .role { font-size: 12px; color: var(--ink-2); min-height: 38px; }
+  .pcard .score { position: absolute; top: 14px; right: 16px; text-align: right; }
+  .pcard .score b { font-size: 30px; line-height: 1; }
+  .pcard .score span { display: block; font-size: 11px; color: var(--muted); }
+  .pcard .score .badge { display: inline-flex; font-size: 11px; color: var(--ink-2); }
+  .pcard .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 6px; }
+  .pcard .stats div { background: var(--surface-2); border-radius: 10px; padding: 6px 8px; }
+  .pcard .stats .k { font-size: 11px; color: var(--muted); }
+  .pcard .stats .v { font-size: 18px; font-weight: 700; }
+  .pcard .one { font-size: 13px; color: var(--ink-2); margin-top: 6px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border-2); color: var(--ink-2); white-space: nowrap; }
+  .role-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 1px 8px; border-radius: 999px; color: var(--ink); background: var(--surface-3); background: color-mix(in srgb, var(--rc) 24%, transparent); border: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); white-space: nowrap; }
+
+  /* ---------- 表格 ---------- */
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 12px; }
   table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
-  th, td { padding: 7px 10px; text-align: center; white-space: nowrap; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
-  thead th { background: var(--surface-2); color: var(--ink-2); font-weight: 600; position: sticky; top: 0; }
+  th, td { padding: 8px 10px; text-align: center; white-space: nowrap; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+  thead th { background: var(--surface-2); color: var(--ink-2); font-weight: 600; position: sticky; top: 0; z-index: 1; }
   tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
-  th.rowh, td.rowh { text-align: left; position: sticky; left: 0; background: var(--surface); z-index: 1; color: var(--ink-2); font-weight: 500; }
-  thead th.rowh { background: var(--surface-2); z-index: 2; }
-  td.best { font-weight: 700; color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
-  td.wrap-cell { white-space: normal; min-width: 160px; text-align: left; }
-  .b1 { background: rgba(var(--tint), 0.14); }
-  .b2 { background: rgba(var(--tint), 0.32); }
-  .b3 { background: rgba(var(--tint), 0.58); }
-  .res-w { color: var(--good); font-weight: 600; }
-  .res-l { color: var(--bad); font-weight: 600; }
-  .legend-row { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-2); margin: 8px 0 0; align-items: center; }
-  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid var(--border); }
+  tbody tr:hover td, tbody tr:hover th { background: color-mix(in srgb, var(--surface-3) 60%, transparent); }
+  .rowh { text-align: left !important; position: sticky; left: 0; background: var(--surface); z-index: 2; color: var(--ink-2); font-weight: 500; }
+  thead .rowh { background: var(--surface-2); z-index: 3; }
+  tr.grp th { background: var(--surface-2); color: var(--muted); font-size: 11px; letter-spacing: 0.12em; text-align: left; font-weight: 600; }
+  td.best { font-weight: 800; color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+  td.left { text-align: left; }
+  .heat1 { background: rgba(var(--heat), 0.06); } .heat2 { background: rgba(var(--heat), 0.13); } .heat3 { background: rgba(var(--heat), 0.22); } .heat4 { background: rgba(var(--heat), 0.34); }
+  .res-W { color: var(--good); font-weight: 700; } .res-L { color: var(--bad); font-weight: 700; } .res-D { color: var(--ink-2); font-weight: 700; }
+  .delta { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; padding: 0 6px; border-radius: 6px; margin-left: 6px; font-weight: 700; }
+  .delta.up { background: var(--good-bg); color: var(--good); } .delta.down { background: var(--bad-bg); color: var(--bad); } .delta.flat { background: var(--surface-3); color: var(--ink-2); }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-2); margin-top: 10px; align-items: center; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; border: 1px solid var(--border); }
 
-  /* 图表 */
-  .chart-wrap { position: relative; }
-  .chart-wrap svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
-  .series-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-  .series-legend button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
-  .series-legend button[aria-pressed="false"] { opacity: 0.4; }
-  .series-legend .sw-line { width: 16px; height: 3px; border-radius: 2px; background: var(--c); }
-  .tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border); box-shadow: 0 4px 14px rgba(0,0,0,0.14); border-radius: 8px; padding: 8px 10px; font-size: 12px; min-width: 150px; z-index: 3; }
-  .tip .t-head { color: var(--ink-2); margin-bottom: 4px; }
-  .tip .t-row { display: flex; align-items: center; gap: 6px; }
-  .tip .t-row b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+  /* ---------- 图表 ---------- */
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
   svg text { fill: var(--muted); font-size: 11px; font-family: inherit; }
   svg .lbl { fill: var(--ink-2); font-size: 12px; }
+  svg .lbl-strong { fill: var(--ink); font-size: 12px; font-weight: 700; }
+  .series-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .series-legend button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-2); background: transparent; color: var(--ink); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+  .series-legend button[aria-pressed="false"] { opacity: 0.35; }
+  .series-legend .ln { width: 16px; height: 3px; border-radius: 2px; background: var(--c); }
+  #tip { position: fixed; pointer-events: none; z-index: 50; background: var(--surface-2); color: var(--ink); border: 1px solid var(--border-2); box-shadow: 0 10px 30px rgba(0,0,0,0.35); border-radius: 10px; padding: 8px 11px; font-size: 12px; min-width: 140px; max-width: 280px; }
+  #tip .t-head { color: var(--ink-2); margin-bottom: 4px; }
+  #tip .t-row { display: flex; align-items: center; gap: 6px; }
+  #tip .t-row b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+  [data-tip] { cursor: default; }
 
-  /* 个人体检 */
-  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-  .tabs button { display: inline-flex; align-items: center; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
-  .tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--c); box-shadow: inset 0 -3px 0 var(--c); font-weight: 600; }
-  .pp-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; }
-  .pp-head .nm { font-size: 22px; font-weight: 700; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
-  .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
-  .kv div { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+  /* ---------- 标签页 ---------- */
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tabs button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-2); background: transparent; color: var(--ink-2); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--c, var(--ink)); background: var(--surface-3); background: color-mix(in srgb, var(--c, var(--ink)) 16%, transparent); font-weight: 700; }
+
+  /* ---------- 个人体检 ---------- */
+  .pp-top { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; }
+  @media (max-width: 900px) { .pp-top { grid-template-columns: 1fr; } }
+  .pp-name { font-size: clamp(40px, 6vw, 72px); font-weight: 900; line-height: 1; letter-spacing: -0.02em; color: var(--c); }
+  .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+  .kv div { background: var(--surface-2); border-radius: 12px; padding: 8px 10px; }
   .kv .k { font-size: 12px; color: var(--ink-2); }
-  .kv .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .kv .r { font-size: 12px; color: var(--muted); }
-  .goal { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); margin: 6px 0; font-size: 14px; }
-  .goal .st { margin-left: auto; font-weight: 600; }
-  .goal .ok { color: var(--good); }
-  .goal .no { color: var(--bad); }
-  .box { border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
-  .box h3 { margin-top: 2px; }
-  .issue { border-left: 3px solid var(--accent); padding: 4px 12px; margin: 10px 0; }
-  .issue b { display: block; }
-  details summary { cursor: pointer; color: var(--ink-2); }
-  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 24px; }
+  .kv .v { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .kv .r { font-size: 11px; color: var(--muted); }
+  .goal { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 9px 12px; border-radius: 12px; background: var(--surface-2); margin: 6px 0; font-size: 14px; }
+  .goal .st { margin-left: auto; font-weight: 700; font-size: 13px; padding: 1px 8px; border-radius: 999px; }
+  .goal .ok { color: var(--good); background: var(--good-bg); } .goal .no { color: var(--bad); background: var(--bad-bg); } .goal .unk { color: var(--ink-2); background: var(--surface-3); }
+  .bar { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; margin-top: 6px; flex-basis: 100%; }
+  .bar i { display: block; height: 100%; border-radius: 3px; background: var(--c, var(--ink)); }
+  .issue { border-left: 3px solid var(--ink-2); padding: 6px 14px; margin: 12px 0; }
+  .issue b { display: block; font-size: 15px; }
+  .quote { font-size: clamp(18px, 2.2vw, 24px); font-weight: 800; line-height: 1.4; margin: 6px 0 10px; }
+  .listbox h3 { font-size: 14px; }
+  .listbox ul { padding-left: 18px; }
+  .listbox.plus li::marker { content: "＋ "; color: var(--good); }
+  .listbox.minus li::marker { content: "－ "; color: var(--bad); }
+  .listbox.todo li::marker { content: "→ "; color: var(--ink-2); }
+
+  /* ---------- 逐场明细 ---------- */
+  .mcard { border: 1px solid var(--border); border-radius: 14px; margin: 8px 0; background: var(--surface); overflow: hidden; }
+  .mcard summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; }
+  .mcard summary::-webkit-details-marker { display: none; }
+  .mcard .sc { font-size: 26px; font-weight: 800; line-height: 1; }
+  .mcard .mi { font-size: 13px; color: var(--ink-2); }
+  .mcard .mi b { color: var(--ink); font-size: 15px; }
+  .mcard .ours { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .mcard .ours span { font-size: 12px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--c) 20%, transparent); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); }
+  .mcard[open] summary { border-bottom: 1px solid var(--border); }
+  .mcard .body { padding: 10px 14px 14px; }
+  .mcard.W { box-shadow: inset 4px 0 0 var(--good); } .mcard.L { box-shadow: inset 4px 0 0 var(--bad); } .mcard.D { box-shadow: inset 4px 0 0 var(--muted); }
+  tr.us td { background: color-mix(in srgb, var(--good) 6%, transparent); }
+  tr.them td { background: color-mix(in srgb, var(--bad) 5%, transparent); }
+  tr.mine td { font-weight: 700; color: var(--ink); }
+  .btn { border: 1px solid var(--border-2); background: transparent; color: var(--ink-2); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+  .btn:hover { color: var(--ink); }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 40px; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div>
-      <h1 id="title">战队体检看板</h1>
-      <div class="sub" id="meta">加载中…</div>
+<div class="topbar"><div class="in">
+  <div class="brand">TEAM CHECKUP<i>战队体检</i></div>
+  <nav class="toc" id="toc">
+    <a href="#s-rank">排名</a><a href="#s-team">团队</a><a href="#s-table">总表</a><a href="#s-lobby">全场对比</a><a href="#s-roles">位置英雄</a><a href="#s-bench">位置对标</a><a href="#s-open">开局</a><a href="#s-comp">阵容</a><a href="#s-trend">走势</a><a href="#s-player">个人体检</a><a href="#s-maps">地图</a><a href="#s-issues">团队问题</a><a href="#s-matches">逐场</a><a href="#s-help">说明</a>
+  </nav>
+  <div class="controls">
+    <div class="seg" id="winSeg" role="group" aria-label="统计范围">
+      <button data-win="5">近5</button><button data-win="10">近10</button><button data-win="20">近20</button><button data-win="0">全部</button>
     </div>
-    <div class="controls">
-      <span class="sub">统计范围</span>
-      <div class="seg" id="winSeg" role="group" aria-label="统计范围">
-        <button data-win="5">近5场</button>
-        <button data-win="10">近10场</button>
-        <button data-win="20">近20场</button>
-        <button data-win="0">全部</button>
-      </div>
-      <button class="btn" id="themeBtn" type="button">切换深浅色</button>
-    </div>
-  </header>
+    <button class="iconbtn" id="themeBtn" type="button" title="切换深浅色" aria-label="切换深浅色">◐</button>
+  </div>
+</div></div>
 
+<div class="wrap">
   <div id="error" hidden></div>
   <div id="warnings" hidden></div>
 
-  <nav class="toc">
-    <a href="#s-rank">实力排名</a><a href="#s-table">数据总表</a><a href="#s-trend">状态走势</a><a href="#s-shared">同局对比</a><a href="#s-player">个人体检</a><a href="#s-maps">地图池</a><a href="#s-team">团队问题</a><a href="#s-detail">逐场明细</a><a href="#s-help">指标说明</a>
-  </nav>
+  <header class="hero">
+    <div class="kicker" id="kicker">VALORANT · COMPETITIVE</div>
+    <h1><span class="grad" id="title">战队体检报告</span><br><span class="outline num" id="heroCount">— 场</span></h1>
+    <div class="meta" id="meta">加载中…</div>
+    <div class="kpis" id="kpis"></div>
+    <div class="marquee" aria-hidden="true"><div class="track" id="marquee"></div></div>
+  </header>
 
-  <section class="card" id="s-rank">
-    <div class="card-head"><h2>实力排名</h2><span class="sub">名次和评分为教练评估；卡片里的数字随数据自动更新</span></div>
+  <section class="blk" id="s-rank">
+    <div class="blk-head reveal"><div class="blk-no num">01</div><div class="blk-title"><h2>实力排名</h2><div class="sub">名次与评分为教练综合判断；卡片数字随数据和统计范围自动更新。点卡片看个人体检。</div></div></div>
     <div class="rank-grid" id="rankCards"></div>
-    <details style="margin-top:12px"><summary>排名依据</summary><ul id="rankNotes"></ul></details>
+    <div class="card reveal" style="margin-top:14px"><h3>排名依据</h3><ul id="rankNotes"></ul></div>
   </section>
 
-  <section class="card" id="s-table">
-    <div class="card-head"><h2>数据总表</h2><span class="sub" id="tableSub"></span></div>
-    <div class="scroll"><table id="sumTable"></table></div>
-    <p class="sub">带下划线的加粗数字是该项全队最好。“全员同局”指所有选手都在场的比赛，最能公平比较。</p>
+  <section class="blk" id="s-team">
+    <div class="blk-head reveal"><div class="blk-no num">02</div><div class="blk-title"><h2>团队全局</h2><div class="sub" id="teamSub"></div></div></div>
+    <div class="grid2">
+      <div class="card reveal"><h3>地图胜负 <span class="tiny">每张图的胜 / 平 / 负场数与回合比分</span></h3><div class="chart" id="mapChart"></div></div>
+      <div class="card reveal"><h3>组排人数 <span class="tiny">我们五人里有几人在场</span></h3><div id="stackBox"></div></div>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="card reveal"><h3>每日战绩 <span class="tiny">按时间顺序</span></h3><div id="dayBox"></div></div>
+      <div class="card reveal"><h3>当天第几把 <span class="tiny">各人在当天第 1、2、3、4 把及以后的平均表现分</span></h3><div class="scroll" style="border:0"><table id="dayIdxTable"></table></div></div>
+    </div>
   </section>
 
-  <section class="card" id="s-trend">
-    <div class="card-head"><h2>表现分走势</h2><span class="sub">最近 30 场比赛（按时间顺序），点名字可隐藏 / 显示；点图或把鼠标放上去看每场详情；虚线 = 中间有比赛没参加</span></div>
-    <div class="series-legend" id="trendLegend"></div>
-    <div class="chart-wrap" id="trend"></div>
+  <section class="blk" id="s-table">
+    <div class="blk-head reveal"><div class="blk-no num">03</div><div class="blk-title"><h2>数据总表</h2><div class="sub" id="tableSub"></div></div></div>
+    <div class="card reveal" style="padding:0"><div class="scroll" style="border:0"><table id="sumTable"></table></div></div>
+    <p class="tiny">加粗带下划线 = 该项全队最好。「每回合」= 总数 ÷ 回合数（来自计分板）。「表现页」一组只统计截了表现页的比赛。</p>
   </section>
 
-  <section class="card" id="s-shared">
-    <div class="card-head"><h2>同局对比</h2><button class="btn" id="sharedToggle" type="button"></button></div>
-    <div class="scroll"><table id="sharedTable"></table></div>
-    <div class="legend-row" id="bandLegend"></div>
+  <section class="blk" id="s-lobby">
+    <div class="blk-head reveal"><div class="blk-no num">04</div><div class="blk-title"><h2>全场 10 人对比</h2><div class="sub">每场按表现分给 10 人排名（含对手和路人），看谁真正压得住全场</div></div></div>
+    <div class="grid2">
+      <div class="card reveal"><h3>全场名次分布 <span class="tiny">格子 = 拿到该名次的场数</span></h3><div class="scroll" style="border:0"><table id="lobbyHeat"></table></div></div>
+      <div class="card reveal"><h3>对位差 <span class="tiny">我的表现分 − 对面同位置选手的平均表现分</span></h3><div class="chart" id="matchupChart"></div></div>
+    </div>
+    <div class="card reveal"><h3>胜局 vs 败局 <span class="tiny">● 胜局均分　○ 败局均分，连线越长 = 越依赖顺风</span></h3><div class="chart" id="dumbbell"></div></div>
   </section>
 
-  <section class="card" id="s-player">
-    <div class="card-head"><h2>个人体检</h2><span class="sub" id="playerSub"></span></div>
+  <section class="blk" id="s-roles">
+    <div class="blk-head reveal"><div class="blk-no num">05</div><div class="blk-title"><h2>位置与英雄池</h2><div class="sub">英雄按官方定位归类：决斗 / 先锋 / 控场 / 哨卫</div></div></div>
+    <div class="card reveal"><h3>位置分布 <span class="tiny">每人各位置场数占比</span></h3><div class="chart" id="roleBars"></div>
+      <div class="legend-row"><span><i class="sw" style="background:var(--r-duel)"></i>决斗</span><span><i class="sw" style="background:var(--r-init)"></i>先锋</span><span><i class="sw" style="background:var(--r-ctrl)"></i>控场</span><span><i class="sw" style="background:var(--r-sent)"></i>哨卫</span></div>
+    </div>
+    <div class="card reveal">
+      <div class="tabs" id="heroTabs" role="tablist"></div>
+      <div class="grid2">
+        <div><h3>英雄表现</h3><div class="scroll"><table id="heroTable"></table></div></div>
+        <div><h3>英雄 × 地图 <span class="tiny">格子 = 平均表现分（场数）</span></h3><div class="scroll"><table id="heroMap"></table></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="blk" id="s-bench">
+    <div class="blk-head reveal"><div class="blk-no num">06</div><div class="blk-title"><h2>按位置对标</h2><div class="sub">只统计选手打该位置的比赛，和全部比赛里所有打该位置的玩家（含对手、路人）的平均值比</div></div></div>
+    <div class="card reveal">
+      <div class="tabs" id="roleTabs" role="tablist"></div>
+      <div class="sub" id="roleHint" style="margin-bottom:10px"></div>
+      <div class="scroll"><table id="benchTable"></table></div>
+    </div>
+  </section>
+
+  <section class="blk" id="s-open">
+    <div class="blk-head reveal"><div class="blk-no num">07</div><div class="blk-title"><h2>开局对抗</h2><div class="sub">首杀 = 计分板「率先击败」。每回合只有一个首杀，所以我方首杀占比 = 开局对枪的胜率</div></div></div>
+    <div class="grid2">
+      <div class="card reveal"><h3>每场开局胜率与结果 <span class="tiny">每个点是一场比赛</span></h3><div class="chart" id="openChart"></div><div id="openSummary" class="sub"></div></div>
+      <div class="card reveal"><h3>个人首杀 <span class="tiny">每回合首杀数；竖线 = 该选手所打位置的全场基准</span></h3><div class="chart" id="fkChart"></div><p class="tiny">计分板没有「首死」数据，所以无法计算个人开局对枪的输赢比。</p></div>
+    </div>
+  </section>
+
+  <section class="blk" id="s-comp">
+    <div class="blk-head reveal"><div class="blk-no num">08</div><div class="blk-title"><h2>阵容分析</h2><div class="sub">我方 5 人（含路人）每场的位置构成</div></div></div>
+    <div class="card reveal"><div id="compSummary"></div><div class="scroll" style="margin-top:12px"><table id="compTable"></table></div></div>
+  </section>
+
+  <section class="blk" id="s-trend">
+    <div class="blk-head reveal"><div class="blk-no num">09</div><div class="blk-title"><h2>表现分走势</h2><div class="sub">按时间顺序的全部比赛；点名字隐藏 / 显示，点图或悬停看每场；虚线 = 中间有比赛没参加</div></div></div>
+    <div class="card reveal"><div class="series-legend" id="trendLegend"></div><div class="chart" id="trend"></div></div>
+  </section>
+
+  <section class="blk" id="s-player">
+    <div class="blk-head reveal"><div class="blk-no num">10</div><div class="blk-title"><h2>个人体检</h2><div class="sub" id="playerSub"></div></div></div>
     <div class="tabs" id="playerTabs" role="tablist"></div>
     <div id="playerPanel"></div>
   </section>
 
-  <section class="card" id="s-maps">
-    <div class="card-head"><h2>地图池</h2><span class="sub">格子里是各人在这张图的最新地图评分（长期水平），下方小字是统计范围内在这张图的平均表现分</span></div>
-    <div class="scroll"><table id="mapTable"></table></div>
-    <div class="legend-row"><span><i class="sw b3"></i>S（≥420）</span><span><i class="sw b2"></i>A（315–419）</span><span><i class="sw b1"></i>B（&lt;315）</span></div>
+  <section class="blk" id="s-maps">
+    <div class="blk-head reveal"><div class="blk-no num">11</div><div class="blk-title"><h2>地图池</h2><div class="sub">大字 = 最新地图评分（游戏长期评分，来自表现页）；小字 = 统计范围内在这张图的平均表现分</div></div></div>
+    <div class="card reveal" style="padding:0"><div class="scroll" style="border:0"><table id="mapTable"></table></div></div>
+    <div class="legend-row"><span><i class="sw heat4"></i>S（≥420）</span><span><i class="sw heat3"></i>A（315–419）</span><span><i class="sw heat1"></i>B 及以下（&lt;315）</span></div>
   </section>
 
-  <section class="card" id="s-team">
-    <div class="card-head"><h2>团队问题</h2><span class="sub" id="teamSub"></span></div>
-    <div id="teamIssues"></div>
+  <section class="blk" id="s-issues">
+    <div class="blk-head reveal"><div class="blk-no num">12</div><div class="blk-title"><h2>团队问题</h2><div class="sub" id="issueSub"></div></div></div>
+    <div class="card reveal" id="teamIssues"></div>
   </section>
 
-  <section class="card" id="s-detail">
-    <div class="card-head"><h2>逐场明细</h2><span class="sub">全部比赛，最新的在最上面</span></div>
-    <div class="tabs" id="detailTabs" role="tablist"></div>
-    <div class="scroll"><table id="detailTable"></table></div>
+  <section class="blk" id="s-matches">
+    <div class="blk-head reveal"><div class="blk-no num">13</div><div class="blk-title"><h2>逐场明细</h2><div class="sub">最新的在最上面；点开看完整 10 人计分板（对手和路人不显示名字）</div></div><div class="right"><button class="btn" id="expandAll" type="button">全部展开</button></div></div>
+    <div id="matchList"></div>
   </section>
 
-  <section class="card" id="s-help">
-    <h2>指标说明</h2>
-    <ul>
-      <li><b>表现分（0–500）</b>：游戏给的单局综合分。250 左右是同水平平均，330–420 优秀，420 以上顶级。</li>
-      <li><b>伤害 / 击败 / 阵亡 / 补枪 / 助攻 / 技能 / 下包 / 拆包</b>：都是「每回合」数值。击败、阵亡是游戏的“调整后”数值；阵亡越低越好。</li>
-      <li><b>击败阵亡比</b>：平均击败 ÷ 平均阵亡，大于 1 说明换得过。</li>
-      <li><b>地图评分</b>：每张图的长期累计评分（S ≥420，A 315–419，B &lt;315），代表长期水平。</li>
-      <li><b>残局</b>：荣誉里「力克千钧」的次数合计；<b>王牌</b>：「王牌精锐」次数合计。</li>
-      <li><b>统计范围</b>：「近 10 场」指每个人自己最近打的 10 场，所以不同人的场次可能不完全相同；要公平比较请看「全员同局」。</li>
-      <li>名次、教练评分、雷达图、优缺点是教练主观评估，写在 notes.js 里，需要手动更新。</li>
-    </ul>
+  <section class="blk" id="s-help">
+    <div class="blk-head reveal"><div class="blk-no num">14</div><div class="blk-title"><h2>指标说明与数据局限</h2></div></div>
+    <div class="card reveal">
+      <ul>
+        <li><b>表现分（0–500）</b>：计分板「表现评分」。250 左右是同水平平均，330 以上优秀，420 以上顶级。游戏会在赛后小幅重算，同一场不同时间截图可能差几分，以计分板为准。</li>
+        <li><b>每回合数据</b>：击杀、死亡、助攻、首杀、补枪、下包、拆包都用计分板总数 ÷ 回合数计算，所有比赛都有。</li>
+        <li><b>表现页数据</b>：伤害、技能、地图评分、荣誉只有截了「表现」页的比赛才有，样本比计分板少；荣誉只记录了页面上显示的前 3 项。</li>
+        <li><b>全场名次</b>：每场 10 人按表现分排名。<b>对位差</b>：我的表现分 − 对面打同一位置的选手平均分（对面没有同位置时不计）。</li>
+        <li><b>位置基准</b>：全部比赛中所有打该位置的玩家（我方、路人、对手）的每回合平均值，代表这个分段的平均水平。</li>
+        <li><b>统计范围</b>：选手数据按每人自己最近 N 场；团队数据按最近 N 场比赛。位置基准、全场名次分布始终用全部比赛。</li>
+        <li><b>没有的数据</b>：经济、首死、爆头率（只有个别荣誉里出现）、每回合时间线都不在截图里，所以没有分析，不做推测。</li>
+        <li>名次、评分、优缺点、方案是教练评语，写在 notes.js；其余数字全部由 data.js 自动计算。</li>
+      </ul>
+    </div>
   </section>
 
-  <footer id="footer">数据来源：游戏内「比赛详情 → 表现」页面 · 页面数据自动计算</footer>
+  <footer id="footer">数据来源：游戏内「比赛详情」计分板与表现页截图 · 页面数据自动计算</footer>
 </div>
+<div id="tip" hidden></div>
 
 <script src="data.js"></script>
 <script src="notes.js"></script>
