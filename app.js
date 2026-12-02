@@ -151,8 +151,29 @@
     o.tradeDiff = isNum(o.trade) && isNum(o.eTrade) ? o.trade - o.eTrade : null;
     o.apk = o.U.K ? o.U.A / o.U.K : null; o.kd = o.E.K ? o.U.K / o.E.K : null;
     o.winRate = o.n ? o.w / o.n : null;
+    // 本质诊断用：对方先锋击杀率、先锋对位差、开局之后多赢的回合
+    var iK = 0, iR = 0, gaps = [], posts = [], fit = globalFit();
+    ms.forEach(function (m) {
+      var a = roleRows(m, "我", "先锋"), b = roleRows(m, "敌", "先锋");
+      b.forEach(function (r) { iK += r.K; iR += m.R; });
+      if (a.length && b.length) gaps.push(avgSc(a) - avgSc(b));
+      if (fit) posts.push(m.us - expRounds(m, fit));
+    });
+    o.eInitKpr = iR ? iK / iR : null; o.initGap = mean(gaps); o.postOpen = mean(posts);
     return o;
   }
+  function roleRows(m, team, ro) { return m.sb.filter(function (r) { return r.team === team && r.role === ro; }); }
+  function avgSc(rows) { return mean(rows.map(function (r) { return r.sc; })); }
+  // 首杀转化：赢的回合 ≈ p1 × 我方首杀回合 + p0 × 对方首杀回合（最小二乘，无截距）
+  function fkFit(ms) {
+    var s11 = 0, s12 = 0, s22 = 0, t1 = 0, t2 = 0;
+    ms.forEach(function (m) { var x1 = m.U.fk, x2 = m.R - m.U.fk; s11 += x1 * x1; s12 += x1 * x2; s22 += x2 * x2; t1 += x1 * m.us; t2 += x2 * m.us; });
+    var det = s11 * s22 - s12 * s12;
+    return ms.length >= 8 && det ? { p1: (t1 * s22 - t2 * s12) / det, p0: (s11 * t2 - s12 * t1) / det } : null;
+  }
+  var FIT = null;
+  function globalFit() { if (FIT === null) FIT = fkFit(matches) || false; return FIT || null; }
+  function expRounds(m, fit) { return fit.p1 * m.U.fk + fit.p0 * (m.R - m.U.fk); }
   var FACTORS = [
     // [名称, 合计取值, 单场取值, 格式, 方向(1 越高越好 / -1 越低越好), 说明]
     ["补枪率差（我 − 敌）", function (a) { return a.tradeDiff; }, function (m) { return m.U.D && m.E.D ? m.U.tr / m.U.D - m.E.tr / m.E.D : null; }, ppDiff, 1, "我方死人被补回来的比例减去对方的"],
@@ -369,6 +390,272 @@
     return '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" style="width:100%;height:44px" aria-hidden="true">' +
       '<line x1="0" x2="' + W + '" y1="' + y(250) + '" y2="' + y(250) + '" stroke="var(--axis)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke"/>' +
       '<polyline points="' + pts + '" fill="none" stroke="' + c + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+  }
+
+  // ---------------- 00 本质诊断 ----------------
+  // 开局（首杀）带来的回合 vs 首杀之后多赢 / 少赢的回合
+  function coreSplit(tw) {
+    var fit = globalFit(); if (!fit) return null;
+    var rows = tw.map(function (m) { var e = expRounds(m, fit); return { m: m, fk: e - m.R * (fit.p1 + fit.p0) / 2, post: m.us - e }; });
+    var by = function (res) { var g = rows.filter(function (o) { return o.m.res === res; }); return { n: g.length, fk: mean(g.map(function (o) { return o.fk; })), post: mean(g.map(function (o) { return o.post; })) }; };
+    return { fit: fit, rows: rows, W: by("W"), L: by("L"),
+             r: corr(tw.map(function (m) { return m.U.fk - m.E.fk; }), tw.map(function (m) { return m.us - m.them; })) };
+  }
+  // 每个位置：对位差与净胜回合的相关、双方该位置在胜局 / 败局的击杀率
+  function roleSwing(tw) {
+    return ROLES.map(function (ro) {
+      var o = { role: ro }, gx = [], gy = [];
+      ["W", "L"].forEach(function (res) {
+        var uK = 0, uR = 0, eK = 0, eR = 0, gs = [];
+        tw.forEach(function (m) {
+          if (m.res !== res) return;
+          var a = roleRows(m, "我", ro), b = roleRows(m, "敌", ro);
+          a.forEach(function (r) { uK += r.K; uR += m.R; }); b.forEach(function (r) { eK += r.K; eR += m.R; });
+          if (a.length && b.length) gs.push(avgSc(a) - avgSc(b));
+        });
+        o["u" + res] = uR ? uK / uR : null; o["e" + res] = eR ? eK / eR : null; o["g" + res] = mean(gs);
+      });
+      tw.forEach(function (m) { var a = roleRows(m, "我", ro), b = roleRows(m, "敌", ro); if (a.length && b.length) { gx.push(avgSc(a) - avgSc(b)); gy.push(m.rd); } });
+      o.n = gx.length; o.r = gx.length >= 8 ? corr(gx, gy) : null;
+      return o;
+    }).sort(function (a, b) { return (isNum(b.r) ? b.r : -9) - (isNum(a.r) ? a.r : -9); });
+  }
+  function binomLE(k, n, p) { var t = 0, c = 1; for (var i = 0; i <= n; i++) { if (i > 0) c = c * (n - i + 1) / i; if (i <= k) t += c * Math.pow(p, i) * Math.pow(1 - p, n - i); } return t; }
+  function verdictChip(v) {
+    var map = { "不成立": "v-no", "证据不足": "v-weak", "多半是波动": "v-weak", "部分成立": "v-part", "成立": "v-yes", "样本少": "v-weak" };
+    return '<span class="verdict ' + (map[v] || "v-weak") + '">' + esc(v) + "</span>";
+  }
+  function miniBars(items) { // [标签, 0~1 的值, 备注]
+    return '<div class="mbars">' + items.map(function (it) {
+      return '<div class="mb"><span class="ml">' + esc(it[0]) + '</span><span class="mt"><i style="width:' + Math.round(Math.max(0, Math.min(1, isNum(it[1]) ? it[1] : 0)) * 100) + '%"></i></span><b class="num">' + (isNum(it[1]) ? pct(it[1]) : "—") + '</b><span class="tiny">' + esc(it[2] || "") + "</span></div>";
+    }).join("") + "</div>";
+  }
+  function wr(g) { return g.length ? g.filter(function (m) { return m.res === "W"; }).length / g.length : null; }
+  function wl(g) { var w = g.filter(function (m) { return m.res === "W"; }).length, l = g.filter(function (m) { return m.res === "L"; }).length; return w + "胜" + (g.length - w - l ? (g.length - w - l) + "平" : "") + l + "负"; }
+  function rshare(g) { var u = sum(g.map(function (m) { return m.us; })), R = sum(g.map(function (m) { return m.R; })); return R ? u / R : null; }
+  function signed1(v) { return isNum(v) ? (v > 0 ? "+" : "") + f1(v) : "—"; }
+
+  function renderCore() {
+    var tw = teamWin(), C = NOTES.本质 || {}, N = tw.length, ta = teamAgg(tw);
+    $("coreSub").textContent = "文字结论基于全部 " + matches.length + " 场；图表随顶部统计范围变化（当前：" + winLabel() + "，" + N + " 场）";
+    // ---- 开头：个人 vs 团队 ----
+    var ours = [], opp = [], rnd = [];
+    tw.forEach(function (m) { m.sb.forEach(function (r) { (r.team === "敌" ? opp : r.pid ? ours : rnd).push(r.sc); }); });
+    var strip = [
+      ["我们五人场均表现分", f0(mean(ours)), "对手 " + f0(mean(opp)) + " · 路人队友 " + f0(mean(rnd))],
+      ["击杀", ta.U.K + " : " + ta.E.K, "全队 K/D " + f2(ta.kd)],
+      ["开局胜率", pct(ta.fkRate), "首杀 " + ta.U.fk + " / " + ta.R + " 回合"],
+      ["回合", ta.us + " : " + ta.them, "回合胜率 " + pct(ta.R ? ta.us / ta.R : null)],
+      ["战绩", wl(tw), "胜率 " + pct(ta.winRate)]
+    ];
+    $("coreLead").innerHTML = (C.一句话 ? '<div class="lead">' + esc(C.一句话) + "</div>" : "") +
+      '<div class="strip">' + strip.map(function (x) { return '<div><div class="k">' + x[0] + '</div><div class="v num">' + x[1] + '</div><div class="r">' + esc(x[2]) + "</div></div>"; }).join("") + "</div>" +
+      (C.开头 ? '<p class="sub" style="margin:12px 0 0">' + esc(C.开头) + "</p>" : "");
+    // ---- 冰山：现象在上，本质在下 ----
+    var roots = C.根因 || [];
+    $("coreIce").innerHTML = '<div class="ice-top"><div class="ice-lbl">水面上 · 平时看到、讨论的现象</div><div class="ice-chips">' + (C.现象 || []).map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div></div>" +
+      '<svg class="ice-wave" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 Q 50 0 100 12 T 200 12 T 300 12 T 400 12 T 500 12 T 600 12 T 700 12 T 800 12 T 900 12 T 1000 12 T 1100 12 T 1200 12 V24 H0Z"/></svg>' +
+      '<div class="ice-bot"><div class="ice-lbl">水面下 · 数据指向的本质（点开看证据）</div><div class="ice-roots">' + roots.map(function (r, i) {
+        return '<a href="#core-' + i + '"><span class="n num">' + String(i + 1).padStart(2, "0") + "</span><b>" + esc(r.标题) + "</b><span>" + esc(r.一句 || "") + "</span>" + (r.解释现象 ? '<span class="expl">解释了：' + esc(r.解释现象) + "</span>" : "") + "</a>";
+      }).join("") + "</div></div>";
+    // ---- 根因（文字 + 图） ----
+    $("coreRoots").innerHTML = roots.map(function (r, i) {
+      return '<div class="card ess" id="core-' + i + '"><div class="ess-grid' + (r.图 === "常量变量" ? " wide" : "") + '"><div>' +
+        '<div class="ess-no">本质 ' + String(i + 1).padStart(2, "0") + "</div><h3>" + esc(r.标题) + "</h3>" +
+        "<dl>" + (r.现象 ? '<div class="dg"><dt>表面现象</dt><dd class="muted">' + esc(r.现象) + "</dd></div>" : "") +
+        (r.本质 ? '<div class="dg"><dt>本质</dt><dd class="essence">' + esc(r.本质) + "</dd></div>" : "") +
+        (r.证据 && r.证据.length ? '<div class="dg"><dt>证据（全部比赛）</dt><dd>' + list(r.证据) + "</dd></div>" : "") +
+        (r.游戏里 ? '<div class="dg"><dt>放到游戏里看</dt><dd>' + esc(r.游戏里) + "</dd></div>" : "") +
+        (r.抓手 ? '<div class="dg"><dt>所以要做的</dt><dd class="todo-line">' + esc(r.抓手) + "</dd></div>" : "") + "</dl></div>" +
+        '<div class="ess-viz" id="coreViz-' + esc(r.图 || "") + '"></div></div></div>';
+    }).join("");
+    var need = function (id, n) { var el = $(id); if (!el) return false; if (N < n) { el.innerHTML = '<p class="muted">统计范围内只有 ' + N + " 场，至少需要 " + n + " 场才看得出规律。切到「全部」再看。</p>"; return false; } return true; };
+    if (need("coreViz-开局之后", 10)) drawSplit(tw);
+    if (need("coreViz-先锋对位", 10)) drawRoles(tw);
+    if (need("coreViz-常量变量", 10)) drawConst(tw);
+    renderChecks(tw);
+    // ---- 抓手 ----
+    $("coreLevers").innerHTML = (C.抓手 || []).map(function (lv, i) {
+      var M = TEAM_METRIC[lv.指标], cur = M ? M[0](ta) : null, fmt = M ? M[1] : f2;
+      var unknown = !isNum(cur), ok = !unknown && (lv.方向 === "<=" ? cur <= lv.值 : cur >= lv.值);
+      return '<div class="lever"><div class="ln num">' + (i + 1) + "</div><div><b>" + esc(lv.标题) + '</b><p class="sub">' + esc(lv.内容 || "") + "</p>" +
+        (lv.指标 ? '<div class="goal" style="--c:var(--s1);margin:6px 0 0"><span>看这个数：<b>' + esc(lv.指标) + " " + (lv.方向 === "<=" ? "≤" : "≥") + " " + esc(fmt(lv.值)) + "</b></span>" + (lv.说明 ? '<span class="tiny">' + esc(lv.说明) + "</span>" : "") +
+          '<span class="sub">当前 ' + (unknown ? "—" : fmt(cur)) + '</span><span class="st ' + (unknown ? "unk" : ok ? "ok" : "no") + '">' + (unknown ? "？" : ok ? "✓ 已达标" : "✗ 未达标") + "</span></div>" : "") + "</div></div>";
+    }).join("");
+  }
+
+  function drawSplit(tw) {
+    var sp = coreSplit(tw), id = "coreViz-开局之后", el = $(id);
+    if (!sp || !sp.W.n || !sp.L.n) { el.innerHTML = '<p class="muted">统计范围内胜局或败局太少。</p>'; return; }
+    var rows = [["胜局 · 首杀带来", sp.W.fk, "fk"], ["胜局 · 首杀之后", sp.W.post, "post"], ["败局 · 首杀带来", sp.L.fk, "fk"], ["败局 · 首杀之后", sp.L.post, "post"]];
+    var max = Math.max.apply(null, rows.map(function (r) { return Math.abs(r[1]); }).concat([1])) * 1.3;
+    var W = cw(id), lw = 104, pw = W - lw - 8, rh = 32, H = rows.length * rh + 52;
+    var X = function (v) { return lw + pw / 2 + v / max * pw / 2; };
+    var s = ['<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="首杀带来的回合与首杀之后的回合">'];
+    var step = max > 4 ? 2 : 1;
+    for (var t = -Math.floor(max); t <= Math.floor(max); t += step) {
+      s.push('<line x1="' + X(t) + '" x2="' + X(t) + '" y1="2" y2="' + (H - 36) + '" stroke="' + (t === 0 ? "var(--axis)" : "var(--grid)") + '"/>');
+      s.push('<text x="' + X(t) + '" y="' + (H - 22) + '" text-anchor="middle">' + (t > 0 ? "+" : "") + t + "</text>");
+    }
+    s.push('<text x="' + (lw + pw / 2) + '" y="' + (H - 4) + '" text-anchor="middle" class="lbl">← 少赢　平均每场回合　多赢 →</text>');
+    rows.forEach(function (r, i) {
+      var y = i * rh + 4 + (i >= 2 ? 8 : 0), x0 = X(0), x1 = X(r[1]), col = r[2] === "fk" ? "var(--s4)" : "var(--s1)";
+      s.push('<text class="lbl" x="0" y="' + (y + 16) + '">' + r[0] + "</text>");
+      s.push('<rect x="' + Math.min(x0, x1).toFixed(1) + '" y="' + (y + 4) + '" width="' + Math.max(2, Math.abs(x1 - x0)).toFixed(1) + '" height="' + (rh - 12) + '" rx="4" fill="' + col + '"' + (r[2] === "fk" ? ' fill-opacity="0.8"' : "") +
+        tipAttr("<b>" + r[0] + "</b><br>平均每场 " + signed1(r[1]) + " 个回合") + "/>");
+      s.push('<text class="lbl-strong" x="' + (r[1] >= 0 ? x1 + 6 : x1 - 6).toFixed(1) + '" y="' + (y + 18) + '" text-anchor="' + (r[1] >= 0 ? "start" : "end") + '">' + signed1(r[1]) + "</text>");
+    });
+    s.push("</svg>");
+    var dPost = sp.W.post - sp.L.post, dFk = sp.W.fk - sp.L.fk, share = Math.abs(dPost) / ((Math.abs(dPost) + Math.abs(dFk)) || 1);
+    var Lm = tw.filter(function (m) { return m.res === "L"; }), Wm = tw.filter(function (m) { return m.res === "W"; });
+    var lMore = Lm.filter(function (m) { return m.U.fk >= m.E.fk; }).length, wLess = Wm.filter(function (m) { return m.U.fk < m.E.fk; }).length;
+    var aw = teamAgg(Wm), al = teamAgg(Lm);
+    el.innerHTML = '<div class="legend-row" style="margin:0 0 8px"><span><span class="sw" style="background:var(--s4)"></span>首杀带来的回合</span><span><span class="sw" style="background:var(--s1)"></span>首杀之后多赢 / 少赢的回合</span></div>' + s.join("") +
+      '<div class="facts"><div><b class="num">' + pct(share) + "</b><span>胜局与败局的差距里，发生在首杀之后的部分</span></div>" +
+      '<div><b class="num">' + pct(isNum(sp.r) ? sp.r * sp.r : null) + "</b><span>首杀差能解释的回合差（r = " + f2(sp.r) + "）</span></div>" +
+      '<div><b class="num">' + lMore + " / " + Lm.length + "</b><span>败局里首杀不比对面少</span></div>" +
+      '<div><b class="num">' + pct(aw.eTrade) + " → " + pct(al.eTrade) + "</b><span>我们杀了人被当场换回来：胜局 → 败局</span></div></div>" +
+      '<p class="tiny">算法：用全部比赛估出「我方拿到首杀的回合赢 ' + pct(sp.fit.p1) + "、对方拿到首杀的回合我们赢 " + pct(sp.fit.p0) + "」，按每场首杀数算出应得回合；实际回合 − 应得回合 = 首杀之后多赢 / 少赢的部分。另外，胜局里有 " + wLess + " 场首杀其实比对面少。</p>";
+  }
+
+  function drawRoles(tw) {
+    var rs = roleSwing(tw), id = "coreViz-先锋对位", el = $(id);
+    var W = cw(id), narrow = W < 560, lw = 44, gap = 22;
+    // 宽屏：左条右点同一行；窄屏：条在上、点在下
+    var c1 = narrow ? W - lw - 46 : Math.round((W - lw - gap) * 0.4);
+    var x2 = narrow ? lw : lw + c1 + gap, c2 = narrow ? W - lw - 56 : W - lw - gap - c1 - 44;
+    var rh = narrow ? 100 : 56, top = narrow ? 40 : 26, H = rs.length * rh + top;
+    var kmax = Math.max.apply(null, rs.map(function (o) { return Math.max(o.eW || 0, o.eL || 0); }).concat([0.5])) * 1.08;
+    var X2 = function (v) { return x2 + v / kmax * c2; };
+    var s = ['<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="各位置对位与输赢">'];
+    if (narrow) {
+      s.push('<text class="lbl" x="0" y="12">条：对位差 ↔ 净胜回合（相关）</text>');
+      s.push('<text class="lbl" x="0" y="30">点：对面这个位置的击杀 / 回合</text>');
+    } else {
+      s.push('<text class="lbl" x="' + lw + '" y="12">对位差 ↔ 净胜回合（相关）</text>');
+      s.push('<text class="lbl" x="' + x2 + '" y="12">对面这个位置的击杀 / 回合</text>');
+    }
+    rs.forEach(function (o, i) {
+      var y = top + i * rh, mid = y + 16, mid2 = narrow ? y + 62 : mid, rc = rcolor(o.role);
+      s.push('<text class="lbl-strong" x="0" y="' + (mid + 4) + '" style="fill:' + rc + '">' + o.role + "</text>");
+      s.push('<rect x="' + lw + '" y="' + (mid - 10) + '" width="' + c1 + '" height="20" rx="5" fill="var(--surface-3)"/>');
+      var w = isNum(o.r) ? Math.max(3, Math.max(0, o.r) * c1) : 0;
+      s.push('<rect x="' + lw + '" y="' + (mid - 10) + '" width="' + w.toFixed(1) + '" height="20" rx="5" fill="' + rc + '"' + tipAttr("<b>" + o.role + "</b><br>我方 − 对方 同位置表现分 与 净胜回合 的相关 r = " + f2(o.r) + "（" + o.n + " 场）<br>对位差：胜局 " + sgn(o.gW) + " · 败局 " + sgn(o.gL)) + "/>");
+      s.push('<text class="lbl-strong" x="' + (lw + Math.max(w, 0) + 6).toFixed(1) + '" y="' + (mid + 4) + '">' + (isNum(o.r) ? f2(o.r) : "—") + "</text>");
+      s.push('<text x="' + lw + '" y="' + (mid + 26) + '">对位差 胜局 ' + sgn(o.gW) + " / 败局 " + sgn(o.gL) + "</text>");
+      if (isNum(o.eW) && isNum(o.eL)) {
+        var xa = X2(o.eW), xb = X2(o.eL), ch = o.eW ? (o.eL - o.eW) / o.eW : null, cm = (xa + xb) / 2, near = Math.abs(xa - xb) < 40;
+        s.push('<line x1="' + x2 + '" x2="' + (x2 + c2) + '" y1="' + mid2 + '" y2="' + mid2 + '" stroke="var(--grid)"/>');
+        s.push('<line x1="' + xa.toFixed(1) + '" x2="' + xb.toFixed(1) + '" y1="' + mid2 + '" y2="' + mid2 + '" stroke="var(--ink-2)" stroke-width="3" opacity="0.45"/>');
+        s.push('<circle cx="' + xa.toFixed(1) + '" cy="' + mid2 + '" r="7" fill="var(--good)" stroke="var(--surface)" stroke-width="2"' + tipAttr("<b>对面" + o.role + "</b><br>我们赢的比赛里：" + f2(o.eW) + " 击杀 / 回合") + "/>");
+        s.push('<circle cx="' + xb.toFixed(1) + '" cy="' + mid2 + '" r="7" fill="var(--bad)" stroke="var(--surface)" stroke-width="2"' + tipAttr("<b>对面" + o.role + "</b><br>我们输的比赛里：" + f2(o.eL) + " 击杀 / 回合") + "/>");
+        var lab = function (x, other, v, col) {
+          var anc = !near ? "middle" : x <= other ? "end" : "start", lx = !near ? x : x <= other ? cm - 3 : cm + 3;
+          return '<text x="' + lx.toFixed(1) + '" y="' + (mid2 + 22) + '" text-anchor="' + anc + '" style="fill:' + col + '">' + f2(v) + "</text>";
+        };
+        s.push(lab(xa, xb, o.eW, "var(--good)")); s.push(lab(xb, xa, o.eL, "var(--bad)"));
+        s.push('<text class="lbl-strong" x="' + (Math.max(xa, xb) + 12).toFixed(1) + '" y="' + (mid2 + 4) + '">' + (isNum(ch) ? (ch > 0 ? "+" : "") + Math.round(ch * 100) + "%" : "") + "</text>");
+      }
+    });
+    s.push("</svg>");
+    var px = [], py = [], pz = [];
+    tw.forEach(function (m) { var b = roleRows(m, "敌", "先锋"); if (b.length && m.E.D) { px.push(sum(b.map(function (r) { return r.K; })) / b.length / m.R); py.push(m.E.pl / m.R); pz.push(m.E.tr / m.E.D); } });
+    var init = rs.filter(function (o) { return o.role === "先锋"; })[0];
+    el.innerHTML = '<div class="legend-row" style="margin:0 0 8px"><span><span class="sw" style="background:var(--good)"></span>我们赢的比赛</span><span><span class="sw" style="background:var(--bad)"></span>我们输的比赛</span><span class="tiny">左条越长 = 这个位置的对位越决定输赢</span></div>' + s.join("") +
+      '<div class="facts"><div><b class="num">' + (init ? f2(init.eW) + " → " + f2(init.eL) : "—") + "</b><span>对面先锋击杀 / 回合：我们赢时 → 我们输时</span></div>" +
+      '<div><b class="num">' + (init ? sgn(init.gW) + " / " + sgn(init.gL) : "—") + "</b><span>先锋对位差：胜局 / 败局（表现分）</span></div>" +
+      '<div><b class="num">' + (px.length >= 8 ? f2(corr(px, py)) : "—") + "</b><span>对面先锋杀得越多，对面下包越多（相关）</span></div>" +
+      '<div><b class="num">' + (px.length >= 8 ? f2(corr(px, pz)) : "—") + "</b><span>对面先锋杀得越多，对面补枪越多（相关）</span></div></div>";
+  }
+
+  function drawConst(tw) {
+    var el = $("coreViz-常量变量");
+    var rows = active.map(function (p) {
+      var g = tw.filter(function (m) { return m.byPid[p.id]; });
+      var part = function (res) {
+        var gg = g.filter(function (m) { return m.res === res; }), R = sum(gg.map(function (m) { return m.R; }));
+        var t = function (k) { return R ? sum(gg.map(function (m) { return m.byPid[p.id][k]; })) / R : null; };
+        return { n: gg.length, K: t("K"), D: t("D"), fk: t("fk"), sc: mean(gg.map(function (m) { return m.byPid[p.id].sc; })) };
+      };
+      var r = g.length >= 8 ? corr(g.map(function (m) { return m.byPid[p.id].sc; }), g.map(function (m) { return m.rd; })) : null;
+      return { p: p, n: g.length, r: r, W: part("W"), L: part("L") };
+    }).filter(function (o) { return o.n; });
+    var tag = function (r) { return !isNum(r) ? '<span class="verdict v-weak">样本少</span>' : r >= 0.5 ? '<span class="verdict v-yes">变量 · 胜负手</span>' : r < 0.35 ? '<span class="verdict v-no">常量</span>' : '<span class="verdict v-part">半相关</span>'; };
+    var cell = function (a, b, fmt, lowerBetter) {
+      if (!isNum(a) || !isNum(b)) return '<td class="num muted">—</td>';
+      var d = b - a, rel = a ? d / a : 0, cls = Math.abs(rel) < 0.1 ? "flat" : (d > 0) !== !!lowerBetter ? "up" : "down";
+      return '<td class="num">' + fmt(a) + " → <b>" + fmt(b) + '</b><span class="delta ' + cls + '">' + (rel > 0 ? "+" : "") + Math.round(rel * 100) + "%</span></td>";
+    };
+    el.innerHTML = '<div class="scroll"><table><thead><tr><th class="rowh">选手</th><th>表现分 ↔ 净胜回合</th><th>表现分<div class="tiny">胜局 → 败局</div></th><th>击杀 / 回合<div class="tiny">胜局 → 败局</div></th><th>首杀 / 回合<div class="tiny">胜局 → 败局</div></th><th>死亡 / 回合<div class="tiny">胜局 → 败局</div></th><th>判定</th></tr></thead><tbody>' +
+      rows.map(function (o) {
+        var rw = isNum(o.r) ? Math.max(0, Math.min(1, Math.abs(o.r))) : 0;
+        return '<tr><th class="rowh">' + playerTag(o.p) + '<div class="tiny">' + o.n + " 场 · " + o.W.n + "胜 " + o.L.n + "负</div></th>" +
+          '<td class="num"><span style="display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--surface-3);vertical-align:middle;margin-right:6px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(rw * 100) + "%;background:" + color(o.p) + '"></i></span><b>' + f2(o.r) + "</b></td>" +
+          cell(o.W.sc, o.L.sc, f0) + cell(o.W.K, o.L.K, f2) + cell(o.W.fk, o.L.fk, f3) + cell(o.W.D, o.L.D, f2, true) + "<td>" + tag(o.r) + "</td></tr>";
+      }).join("") + "</tbody></table></div>" +
+      '<p class="tiny" style="margin-top:8px">常量 = 表现分和输赢关系很小（|r| &lt; 0.35）：他每场的产出差不多，比赛不由他的发挥决定；变量 = r ≥ 0.5：他打好了队伍才赢。输掉的回合里人人都更容易死，所以败局「死亡 / 回合」普遍变高——要看的是谁涨得特别多、谁几乎不变。</p>';
+  }
+
+  function renderChecks(tw) {
+    var N = tw.length, out = [];
+    // 1 连打下滑
+    (function () {
+      var g = [[1, 1, "第 1 把"], [2, 2, "第 2 把"], [3, 3, "第 3 把"], [4, 99, "第 4 把及以后"]].map(function (b) { var gg = tw.filter(function (m) { return m.dayIdx >= b[0] && m.dayIdx <= b[1]; }); return [b[2], wr(gg), wl(gg)]; });
+      var r = corr(tw.map(function (m) { return m.dayIdx; }), tw.map(function (m) { return m.rd; }));
+      var v = N < 12 || !isNum(r) ? "样本少" : r <= -0.2 ? "成立" : "不成立";
+      out.push({ q: "连着打会越打越差", v: v, body: miniBars(g) + '<p class="tiny">当天第几把 与 净胜回合 的相关 r = ' + f2(r) + "</p>",
+        so: v === "不成立" ? "团队胜负没有随场次下滑（个人表现分略有下降，但没有变成输赢）。不需要「每天最多几把」的硬上限，累了再停。" : v === "成立" ? "越往后打净胜回合越低，要控制每天场数。" : "" });
+    })();
+    // 2 输了上头
+    (function () {
+      var aW = [], aL = [];
+      tw.forEach(function (m, k) { if (k && tw[k - 1].date === m.date) (tw[k - 1].res === "W" ? aW : aL).push(m); });
+      var a = wr(aW), b = wr(aL), v = aL.length < 5 || aW.length < 5 ? "样本少" : b < a - 0.15 ? "成立" : "不成立";
+      out.push({ q: "输一把就上头，下一把也输", v: v, body: miniBars([["上一把赢了", a, wl(aW)], ["上一把没赢", b, wl(aL)]]) + '<p class="tiny">只看同一天里相邻的两把</p>',
+        so: v === "不成立" ? "输完之后下一把的胜率并不比赢完之后低，「连输 2 把就停」没有数据支持。" : v === "成立" ? "输完下一把明显更差，输了先停 10 分钟。" : "" });
+    })();
+    // 3 五排不如带路人
+    (function () {
+      var a = tw.filter(function (m) { return m.stack >= 5; }), b = tw.filter(function (m) { return m.stack < 5; });
+      var close = function (g) { var c = g.filter(function (m) { return Math.abs(m.us - m.them) <= 3; }); return c.filter(function (m) { return m.res === "W"; }).length + " 胜 / " + c.length + " 场"; };
+      var d = isNum(rshare(a)) && isNum(rshare(b)) ? rshare(b) - rshare(a) : null;
+      var v = N < 12 || a.length < 6 || b.length < 6 || !isNum(d) ? "样本少" : Math.abs(d) < 0.05 ? "证据不足" : d > 0 ? "成立" : "不成立";
+      out.push({ q: "五人齐排不如带路人", v: v, body: miniBars([["五排 · 胜率", wr(a), wl(a)], ["非五排 · 胜率", wr(b), wl(b)], ["五排 · 回合胜率", rshare(a), "焦灼局 " + close(a)], ["非五排 · 回合胜率", rshare(b), "焦灼局 " + close(b)]]) + '<p class="tiny">焦灼局 = 比分差 ≤ 3</p>',
+        so: v === "证据不足" ? "按回合算只差 " + Math.round(Math.abs(d) * 100) + " 个百分点，胜率差主要来自几场焦灼局的结果。问题不是「五排」，是关键回合的处理。" : "" });
+    })();
+    // 4 最近连败
+    (function () {
+      if (N < 20) { out.push({ q: "最近连败 = 状态崩了", v: "样本少", body: '<p class="tiny">需要统计范围 ≥ 20 场，切到「全部」。</p>', so: "" }); return; }
+      var last = tw.slice(-10), before = tw.slice(0, -10), w = last.filter(function (m) { return m.res === "W"; }).length;
+      var p = binomLE(w, 10, 0.5), A = teamAgg(last), B = teamAgg(before);
+      var luck = p >= 0.1, real = isNum(A.postOpen) && isNum(B.postOpen) && A.postOpen - B.postOpen <= -1;
+      var v = luck && real ? "部分成立" : luck ? "多半是波动" : real ? "成立" : "不成立";
+      out.push({ q: "最近连败 = 状态崩了", v: v, body: '<div class="kv2"><div><b class="num">' + w + " / 10</b><span>近 10 场胜场</span></div><div><b class=\"num\">" + pct(p) + "</b><span>真实胜率 50% 的队伍，10 场赢这么少的概率</span></div>" +
+        '<div><b class="num">' + pct(B.fkRate) + " → " + pct(A.fkRate) + "</b><span>开局胜率：之前 → 近 10 场</span></div><div><b class=\"num\">" + signed1(B.postOpen) + " → " + signed1(A.postOpen) + "</b><span>首杀之后多赢回合 / 场：之前 → 近 10 场</span></div></div>",
+        so: v === "部分成立" ? "一部分是正常波动；另一部分是真问题，而且只出在首杀之后——开局没变差，变差的是人数变化之后怎么打。" : v === "多半是波动" ? "这种连败在 50% 胜率下很常见，不用大改。" : v === "成立" ? "下滑是真实的，主要出在首杀之后。" : "" });
+    })();
+    // 5 英雄池
+    (function () {
+      var top2 = {};
+      active.forEach(function (p) { var c = {}; matches.forEach(function (m) { var r = m.byPid[p.id]; if (r) c[r.hero] = (c[r.hero] || 0) + 1; }); top2[p.id] = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).slice(0, 2); });
+      var xs = tw.map(function (m) { var ids = Object.keys(m.byPid); return ids.length ? ids.filter(function (id) { return top2[id] && top2[id].indexOf(m.byPid[id].hero) < 0; }).length / ids.length : 0; });
+      var r = corr(xs, tw.map(function (m) { return m.rd; }));
+      var lo = tw.filter(function (m, i) { return xs[i] <= 0.25; }), hi = tw.filter(function (m, i) { return xs[i] > 0.25; });
+      var v = N < 12 || !isNum(r) ? "样本少" : r <= -0.2 ? "成立" : "不成立";
+      out.push({ q: "英雄池不固定导致输", v: v, body: miniBars([["拿手英雄为主", rshare(lo), "回合胜率 · " + wl(lo)], ["非拿手英雄较多", rshare(hi), "回合胜率 · " + wl(hi)]]) + '<p class="tiny">拿手英雄 = 每人出场最多的 2 个；非拿手英雄占比 与 净胜回合 r = ' + f2(r) + "</p>",
+        so: v === "不成立" ? "团队层面看不出影响，定英雄不是第一优先级（个人层面 ssjss 的非拿手英雄明显更差，见个人体检）。" : "" });
+    })();
+    // 6 决斗死得多
+    (function () {
+      var share = function (g) { var d = 0, t = 0; g.forEach(function (m) { m.sb.forEach(function (r) { if (r.team === "我") { t += r.D; if (r.role === "决斗") d += r.D; } }); }); return t ? d / t : null; };
+      var Wm = tw.filter(function (m) { return m.res === "W"; }), Lm = tw.filter(function (m) { return m.res === "L"; }), a = share(Wm), b = share(Lm);
+      var v = N < 10 || Wm.length < 3 || Lm.length < 3 ? "样本少" : Math.abs(a - b) < 0.05 ? "不成立" : b > a ? "成立" : "不成立";
+      out.push({ q: "决斗手死得多，所以输", v: v, body: miniBars([["胜局 · 决斗位死亡占全队", a, ""], ["败局 · 决斗位死亡占全队", b, ""]]),
+        so: v === "不成立" ? "赢的时候决斗手也死这么多——这是突破位的成本，不是输的原因。输的时候是其他人跟着一起死。" : "" });
+    })();
+    $("coreChecks").innerHTML = out.map(function (c) {
+      return '<div class="chk"><div class="q">「' + esc(c.q) + "」" + verdictChip(c.v) + "</div>" + c.body + (c.so ? '<p class="so">' + esc(c.so) + "</p>" : "") + "</div>";
+    }).join("");
   }
 
   // ---------------- 01 排名 ----------------
@@ -854,7 +1141,9 @@
     "胜率": [function (a) { return a.winRate; }, pct], "开局胜率": [function (a) { return a.fkRate; }, pct], "我方下包率": [function (a) { return a.plRate; }, pct],
     "对方下包率": [function (a) { return a.eplRate; }, pct], "回防成功率": [function (a) { return a.retake; }, pct], "守包成功率": [function (a) { return a.hold; }, pct],
     "补枪率": [function (a) { return a.trade; }, pct], "补枪率差": [function (a) { return a.tradeDiff; }, ppDiff],
-    "全队K/D": [function (a) { return a.kd; }, f2]
+    "全队K/D": [function (a) { return a.kd; }, f2],
+    "对方补枪率": [function (a) { return a.eTrade; }, pct], "对方先锋击杀": [function (a) { return a.eInitKpr; }, f2],
+    "先锋对位差": [function (a) { return a.initGap; }, sgn], "开局后多赢回合": [function (a) { return a.postOpen; }, function (v) { return isNum(v) ? (v > 0 ? "+" : "") + v.toFixed(1) : "—"; }]
   };
   function renderPlan() {
     var P = NOTES.行动计划 || {};
@@ -1154,7 +1443,7 @@
 
   // ---------------- 渲染 & 交互 ----------------
   function renderAll() {
-    renderHero(); renderRank(); renderTeam(); renderTable(); renderLobby(); renderRoles(); renderBench();
+    renderHero(); renderCore(); renderRank(); renderTeam(); renderTable(); renderLobby(); renderRoles(); renderBench();
     renderOpening(); renderDrivers(); renderArrows(); renderMeta(); renderComp(); renderTrendLegend(); renderTrend(); renderPlayer(); renderMaps(); renderIssues(); renderPlan(); renderMatches();
   }
   function on(id, ev, fn) { $(id).addEventListener(ev, fn); }
@@ -1173,7 +1462,7 @@
     try { localStorage.setItem("theme", next); } catch (err) {}
   });
   var rt = null, lastW = 0;
-  window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { var w = $("trend").clientWidth; if (w !== lastW) { lastW = w; renderTrend(); renderTeam(); renderLobby(); renderRoles(); renderOpening(); renderDrivers(); renderMeta(); } }, 150); });
+  window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { var w = $("trend").clientWidth; if (w !== lastW) { lastW = w; renderCore(); renderTrend(); renderTeam(); renderLobby(); renderRoles(); renderOpening(); renderDrivers(); renderMeta(); } }, 150); });
 
   // 滚动出现动画 & 目录高亮
   if ("IntersectionObserver" in window) {

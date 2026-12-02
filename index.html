@@ -250,6 +250,67 @@
   tr.mine td { font-weight: 700; color: var(--ink); }
   .btn { border: 1px solid var(--border-2); background: transparent; color: var(--ink-2); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12px; cursor: pointer; }
   .btn:hover { color: var(--ink); }
+  /* ---------- 本质诊断 ---------- */
+  .lead { font-size: clamp(20px, 2.5vw, 28px); font-weight: 900; line-height: 1.4; letter-spacing: -0.01em; margin: 0 0 14px; max-width: 980px; }
+  .strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  @media (max-width: 900px) { .strip { grid-template-columns: repeat(2, 1fr); } }
+  .strip > div { background: var(--surface-2); border-radius: 12px; padding: 8px 12px; min-width: 0; }
+  .strip .k { font-size: 12px; color: var(--ink-2); } .strip .v { font-size: 22px; font-weight: 700; line-height: 1.25; } .strip .r { font-size: 11px; color: var(--muted); }
+  .ice { border-radius: 18px; overflow: hidden; border: 1px solid var(--border); margin-top: 14px; background: var(--surface); }
+  .ice-top { padding: 16px 18px 14px; }
+  .ice-wave { display: block; width: 100%; height: 22px; margin-bottom: -1px; }
+  .ice-wave path { fill: color-mix(in srgb, var(--s1) 18%, var(--surface)); }
+  .ice-bot { padding: 14px 18px 18px; background: linear-gradient(180deg, color-mix(in srgb, var(--s1) 18%, var(--surface)), color-mix(in srgb, var(--s1) 6%, var(--surface))); }
+  .ice-lbl { font-size: 12px; letter-spacing: .14em; color: var(--muted); margin-bottom: 10px; }
+  .ice-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ice-chips span { font-size: 13px; padding: 3px 11px; border-radius: 999px; border: 1px dashed var(--border-2); color: var(--ink-2); }
+  .ice-roots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .ice-roots { grid-template-columns: 1fr; } }
+  .ice-roots a { display: block; text-decoration: none; background: var(--surface); border: 1px solid var(--border-2); border-radius: 14px; padding: 12px 14px; transition: transform .25s ease, border-color .25s ease; min-width: 0; }
+  .ice-roots a:hover { transform: translateY(-2px); border-color: var(--s1); }
+  .ice-roots .n { font-size: 34px; font-weight: 800; line-height: .9; color: transparent; -webkit-text-stroke: 1px var(--ink-2); }
+  .ice-roots b { display: block; font-size: 16px; margin: 8px 0 4px; }
+  .ice-roots span { display: block; font-size: 13px; color: var(--ink-2); }
+  .ice-roots .expl { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .ess { scroll-margin-top: 80px; }
+  .ess-grid { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 22px; align-items: start; }
+  .ess-grid.wide { grid-template-columns: 1fr; }
+  .ess-grid.wide dl { columns: 2 340px; column-gap: 28px; }
+  .ess .dg { break-inside: avoid; padding-top: 1px; }
+  @media (max-width: 960px) { .ess-grid { grid-template-columns: 1fr; } }
+  .ess-grid > * { min-width: 0; }
+  .ess-no { font-size: 12px; letter-spacing: .16em; color: var(--muted); }
+  .ess h3 { font-size: 21px; margin: 4px 0 2px; }
+  .ess dl { margin: 6px 0 0; } .ess dt { font-size: 12px; color: var(--muted); margin-top: 12px; letter-spacing: .06em; } .ess dd { margin: 3px 0 0; font-size: 14px; }
+  .ess dd ul { margin: 2px 0; }
+  .ess dd.essence { font-weight: 800; font-size: 16px; color: var(--ink); line-height: 1.5; border-left: 3px solid var(--s1); padding-left: 10px; }
+  .ess dd.todo-line { background: var(--surface-2); border-radius: 10px; padding: 8px 12px; }
+  .facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0 6px; }
+  .facts > div { background: var(--surface-2); border-radius: 12px; padding: 8px 12px; min-width: 0; }
+  .facts b { display: block; font-size: 20px; line-height: 1.2; } .facts span { font-size: 12px; color: var(--ink-2); }
+  .chk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 1000px) { .chk-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) { .chk-grid { grid-template-columns: 1fr; } }
+  .chk { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; min-width: 0; }
+  .chk .q { font-weight: 800; font-size: 14px; margin-bottom: 8px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .chk .so { font-size: 13px; color: var(--ink); margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--border); }
+  .verdict { display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+  .v-no { background: var(--surface-3); color: var(--ink-2); text-decoration: none; box-shadow: inset 0 0 0 1px var(--border-2); }
+  .v-weak { background: var(--warn-bg); color: var(--warn-ink); }
+  .v-part { background: color-mix(in srgb, var(--s4) 22%, transparent); color: var(--ink); }
+  .v-yes { background: var(--bad-bg); color: var(--bad); }
+  .mbars .mb { display: grid; grid-template-columns: minmax(0, 1.4fr) 1fr auto; gap: 4px 8px; align-items: center; margin: 5px 0; font-size: 12px; }
+  .mbars .ml { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mbars .mt { height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+  .mbars .mt i { display: block; height: 100%; border-radius: 4px; background: var(--s1); }
+  .mbars .tiny { grid-column: 1 / -1; margin-top: -3px; }
+  .kv2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .kv2 > div { background: var(--surface); border-radius: 10px; padding: 6px 10px; min-width: 0; }
+  .kv2 b { display: block; font-size: 17px; } .kv2 span { font-size: 11px; color: var(--ink-2); }
+  .lever { display: grid; grid-template-columns: 44px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+  .lever:first-child { border-top: 0; padding-top: 2px; }
+  .lever .ln { font-size: 40px; font-weight: 800; line-height: .9; color: transparent; -webkit-text-stroke: 1.5px var(--s1); }
+  .lever b { font-size: 16px; }
   footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 40px; }
 </style>
 </head>
@@ -257,7 +318,7 @@
 <div class="topbar"><div class="in">
   <div class="brand">TEAM CHECKUP<i>战队体检</i></div>
   <nav class="toc" id="toc">
-    <a href="#s-rank">排名</a><a href="#s-team">团队</a><a href="#s-table">总表</a><a href="#s-lobby">全场对比</a><a href="#s-roles">位置英雄</a><a href="#s-bench">位置对标</a><a href="#s-open">开局</a><a href="#s-drivers">胜负因素</a><a href="#s-game">游戏评价</a><a href="#s-meta">分段环境</a><a href="#s-comp">阵容</a><a href="#s-trend">走势</a><a href="#s-player">个人体检</a><a href="#s-maps">地图</a><a href="#s-issues">团队问题</a><a href="#s-plan">行动计划</a><a href="#s-matches">逐场</a><a href="#s-help">说明</a>
+    <a href="#s-core">本质</a><a href="#s-rank">排名</a><a href="#s-team">团队</a><a href="#s-table">总表</a><a href="#s-lobby">全场对比</a><a href="#s-roles">位置英雄</a><a href="#s-bench">位置对标</a><a href="#s-open">开局</a><a href="#s-drivers">胜负因素</a><a href="#s-game">游戏评价</a><a href="#s-meta">分段环境</a><a href="#s-comp">阵容</a><a href="#s-trend">走势</a><a href="#s-player">个人体检</a><a href="#s-maps">地图</a><a href="#s-issues">团队问题</a><a href="#s-plan">行动计划</a><a href="#s-matches">逐场</a><a href="#s-help">说明</a>
   </nav>
   <div class="controls">
     <div class="seg" id="winSeg" role="group" aria-label="统计范围">
@@ -279,14 +340,22 @@
     <div class="marquee" aria-hidden="true"><div class="track" id="marquee"></div></div>
   </header>
 
+  <section class="blk" id="s-core">
+    <div class="blk-head reveal"><div class="blk-no num">01</div><div class="blk-title"><h2>本质诊断</h2><div class="sub" id="coreSub"></div></div></div>
+    <div class="card reveal"><div id="coreLead"></div><div class="ice" id="coreIce"></div></div>
+    <div id="coreRoots" style="margin-top:14px"></div>
+    <div class="card reveal" style="margin-top:14px"><h3>反过来验证：哪些「问题」其实不是原因 <span class="tiny">把平时常说的几种解释逐条拿数据检验</span></h3><div class="chk-grid" id="coreChecks"></div></div>
+    <div class="card reveal" style="margin-top:14px"><h3>所以，下一阶段只抓这三件事 <span class="tiny">指标按当前统计范围自动判断</span></h3><div id="coreLevers"></div></div>
+  </section>
+
   <section class="blk" id="s-rank">
-    <div class="blk-head reveal"><div class="blk-no num">01</div><div class="blk-title"><h2>实力排名</h2><div class="sub">名次与评分为教练综合判断；卡片数字随数据和统计范围自动更新。点卡片看个人体检。</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">02</div><div class="blk-title"><h2>实力排名</h2><div class="sub">名次与评分为教练综合判断；卡片数字随数据和统计范围自动更新。点卡片看个人体检。</div></div></div>
     <div class="rank-grid" id="rankCards"></div>
     <div class="card reveal" style="margin-top:14px"><h3>排名依据</h3><ul id="rankNotes"></ul></div>
   </section>
 
   <section class="blk" id="s-team">
-    <div class="blk-head reveal"><div class="blk-no num">02</div><div class="blk-title"><h2>团队全局</h2><div class="sub" id="teamSub"></div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">03</div><div class="blk-title"><h2>团队全局</h2><div class="sub" id="teamSub"></div></div></div>
     <div class="grid2">
       <div class="card reveal"><h3>地图胜负 <span class="tiny">每张图的胜 / 平 / 负场数与回合比分</span></h3><div class="chart" id="mapChart"></div></div>
       <div class="card reveal"><h3>组排人数 <span class="tiny">我们五人里有几人在场</span></h3><div id="stackBox"></div></div>
@@ -298,13 +367,13 @@
   </section>
 
   <section class="blk" id="s-table">
-    <div class="blk-head reveal"><div class="blk-no num">03</div><div class="blk-title"><h2>数据总表</h2><div class="sub" id="tableSub"></div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">04</div><div class="blk-title"><h2>数据总表</h2><div class="sub" id="tableSub"></div></div></div>
     <div class="card reveal" style="padding:0"><div class="scroll" style="border:0"><table id="sumTable"></table></div></div>
     <p class="tiny">加粗带下划线 = 该项全队最好。「每回合」= 总数 ÷ 回合数（来自计分板）。「表现页」一组只统计截了表现页的比赛。</p>
   </section>
 
   <section class="blk" id="s-lobby">
-    <div class="blk-head reveal"><div class="blk-no num">04</div><div class="blk-title"><h2>全场 10 人对比</h2><div class="sub">每场按表现分给 10 人排名（含对手和路人），看谁真正压得住全场</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">05</div><div class="blk-title"><h2>全场 10 人对比</h2><div class="sub">每场按表现分给 10 人排名（含对手和路人），看谁真正压得住全场</div></div></div>
     <div class="grid2">
       <div class="card reveal"><h3>全场名次分布 <span class="tiny">格子 = 拿到该名次的场数</span></h3><div class="scroll" style="border:0"><table id="lobbyHeat"></table></div></div>
       <div class="card reveal"><h3>对位差 <span class="tiny">我的表现分 − 对面同位置选手的平均表现分</span></h3><div class="chart" id="matchupChart"></div></div>
@@ -315,7 +384,7 @@
   </section>
 
   <section class="blk" id="s-roles">
-    <div class="blk-head reveal"><div class="blk-no num">05</div><div class="blk-title"><h2>位置与英雄池</h2><div class="sub">英雄按官方定位归类：决斗 / 先锋 / 控场 / 哨卫</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">06</div><div class="blk-title"><h2>位置与英雄池</h2><div class="sub">英雄按官方定位归类：决斗 / 先锋 / 控场 / 哨卫</div></div></div>
     <div class="card reveal"><h3>位置分布 <span class="tiny">每人各位置场数占比</span></h3><div class="chart" id="roleBars"></div>
       <div class="legend-row"><span><i class="sw" style="background:var(--r-duel)"></i>决斗</span><span><i class="sw" style="background:var(--r-init)"></i>先锋</span><span><i class="sw" style="background:var(--r-ctrl)"></i>控场</span><span><i class="sw" style="background:var(--r-sent)"></i>哨卫</span></div>
     </div>
@@ -329,7 +398,7 @@
   </section>
 
   <section class="blk" id="s-bench">
-    <div class="blk-head reveal"><div class="blk-no num">06</div><div class="blk-title"><h2>按位置对标</h2><div class="sub">只统计选手打该位置的比赛，和全部比赛里所有打该位置的玩家（含对手、路人）的平均值比</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">07</div><div class="blk-title"><h2>按位置对标</h2><div class="sub">只统计选手打该位置的比赛，和全部比赛里所有打该位置的玩家（含对手、路人）的平均值比</div></div></div>
     <div class="card reveal">
       <div class="tabs" id="roleTabs" role="tablist"></div>
       <div class="sub" id="roleHint" style="margin-bottom:10px"></div>
@@ -338,7 +407,7 @@
   </section>
 
   <section class="blk" id="s-open">
-    <div class="blk-head reveal"><div class="blk-no num">07</div><div class="blk-title"><h2>开局对抗</h2><div class="sub">首杀 = 计分板「率先击败」。每回合只有一个首杀，所以我方首杀占比 = 开局对枪的胜率</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">08</div><div class="blk-title"><h2>开局对抗</h2><div class="sub">首杀 = 计分板「率先击败」。每回合只有一个首杀，所以我方首杀占比 = 开局对枪的胜率</div></div></div>
     <div class="grid2">
       <div class="card reveal"><h3>每场开局胜率与结果 <span class="tiny">每个点是一场比赛</span></h3><div class="chart" id="openChart"></div><div id="openSummary" class="sub"></div></div>
       <div class="card reveal"><h3>个人首杀 <span class="tiny">每回合首杀数；竖线 = 该选手所打位置的全场基准</span></h3><div class="chart" id="fkChart"></div><p class="tiny">计分板没有「首死」数据，所以无法计算个人开局对枪的输赢比。</p></div>
@@ -347,7 +416,7 @@
   </section>
 
   <section class="blk" id="s-drivers">
-    <div class="blk-head reveal"><div class="blk-no num">08</div><div class="blk-title"><h2>回合胜负因素</h2><div class="sub">只用计分板数字（下包 / 拆包 / 补枪 / 首杀）还原「回合是怎么输的」：进攻能不能下包、防守能不能守住、死了有没有人补</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">09</div><div class="blk-title"><h2>回合胜负因素</h2><div class="sub">只用计分板数字（下包 / 拆包 / 补枪 / 首杀）还原「回合是怎么输的」：进攻能不能下包、防守能不能守住、死了有没有人补</div></div></div>
     <div class="kpis" id="drvKpis" style="margin-top:0"></div>
     <div class="card reveal" style="margin-top:14px"><h3>胜局 vs 败局：差在哪 <span class="tiny">按和「净胜回合率」的相关程度排序，越靠上越决定输赢</span></h3><div class="scroll"><table id="factorTable"></table></div>
       <p class="tiny">进攻回合是估算的（截图里没有上下半场比分）：上半场 12 回合，下包次数超过「总回合 − 12」的一方一定是先进攻的一方（进攻了 12 回合）；判断不了的场次和加时赛各按一半算。下包率 = 下包次数 ÷ 进攻回合；回防成功率 = 我方拆包 ÷ 对方下包；守包成功率 = 1 − 对方拆包 ÷ 我方下包；补枪率 = 补枪次数 ÷ 本队死亡次数（我方每死一个人，有多大比例被队友当场换回来）。</p></div>
@@ -359,14 +428,14 @@
   </section>
 
   <section class="blk" id="s-game">
-    <div class="blk-head reveal"><div class="blk-no num">09</div><div class="blk-title"><h2>游戏分项评价</h2><div class="sub">表现页「详细信息」每项右边的箭头 = 这一项给本场表现评分加分还是扣分（游戏自己的判断）。格子 = 平均箭头：+2 双绿 … −2 双红</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">10</div><div class="blk-title"><h2>游戏分项评价</h2><div class="sub">表现页「详细信息」每项右边的箭头 = 这一项给本场表现评分加分还是扣分（游戏自己的判断）。格子 = 平均箭头：+2 双绿 … −2 双红</div></div></div>
     <div class="card reveal"><div class="scroll"><table id="arrowTable"></table></div>
       <div class="legend-row"><span><i class="sw" style="background:color-mix(in srgb,var(--good) 55%,transparent)"></i>稳定加分</span><span><i class="sw" style="background:color-mix(in srgb,var(--good) 22%,transparent)"></i>偏加分</span><span><i class="sw"></i>持平</span><span><i class="sw" style="background:color-mix(in srgb,var(--bad) 22%,transparent)"></i>偏扣分</span><span><i class="sw" style="background:color-mix(in srgb,var(--bad) 55%,transparent)"></i>稳定扣分</span></div>
       <p class="tiny">阵亡一栏是绿色 = 死得少（加分），红色 = 死得多（扣分）。只统计截了表现页的比赛；悬停看 +2 / +1 / 0 / −1 / −2 各出现几次。</p></div>
   </section>
 
   <section class="blk" id="s-meta">
-    <div class="blk-head reveal"><div class="blk-no num">10</div><div class="blk-title"><h2>分段环境</h2><div class="sub" id="metaSub">你们这个分段最近真实在玩什么：统计全部比赛里 10 个人（含对手、路人）的英雄与阵容</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">11</div><div class="blk-title"><h2>分段环境</h2><div class="sub" id="metaSub">你们这个分段最近真实在玩什么：统计全部比赛里 10 个人（含对手、路人）的英雄与阵容</div></div></div>
     <div class="grid2">
       <div class="card reveal"><h3>英雄出场与强度 <span class="tiny">出场率 = 出现在多少比例的比赛里（任一方）</span></h3><div class="scroll" style="max-height:520px"><table id="metaHeroes"></table></div>
         <p class="tiny">均分 = 所有用这个英雄的人的平均表现分；我方败率 = 对面用这个英雄的场次里我们输的比例（少于 3 场不算）；对面MVP = 对面全队最高分用这个英雄的次数；五人用 = 我们五人用过几次。</p></div>
@@ -378,34 +447,34 @@
   </section>
 
   <section class="blk" id="s-comp">
-    <div class="blk-head reveal"><div class="blk-no num">11</div><div class="blk-title"><h2>阵容分析</h2><div class="sub">我方 5 人（含路人）每场的位置构成</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">12</div><div class="blk-title"><h2>阵容分析</h2><div class="sub">我方 5 人（含路人）每场的位置构成</div></div></div>
     <div class="card reveal"><div id="compSummary"></div><div class="scroll" style="margin-top:12px"><table id="compTable"></table></div></div>
   </section>
 
   <section class="blk" id="s-trend">
-    <div class="blk-head reveal"><div class="blk-no num">12</div><div class="blk-title"><h2>表现分走势</h2><div class="sub">按时间顺序的全部比赛；点名字隐藏 / 显示，点图或悬停看每场；虚线 = 中间有比赛没参加</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">13</div><div class="blk-title"><h2>表现分走势</h2><div class="sub">按时间顺序的全部比赛；点名字隐藏 / 显示，点图或悬停看每场；虚线 = 中间有比赛没参加</div></div></div>
     <div class="card reveal"><div class="series-legend" id="trendLegend"></div><div class="chart" id="trend"></div></div>
   </section>
 
   <section class="blk" id="s-player">
-    <div class="blk-head reveal"><div class="blk-no num">13</div><div class="blk-title"><h2>个人体检</h2><div class="sub" id="playerSub"></div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">14</div><div class="blk-title"><h2>个人体检</h2><div class="sub" id="playerSub"></div></div></div>
     <div class="tabs" id="playerTabs" role="tablist"></div>
     <div id="playerPanel"></div>
   </section>
 
   <section class="blk" id="s-maps">
-    <div class="blk-head reveal"><div class="blk-no num">14</div><div class="blk-title"><h2>地图池</h2><div class="sub">大字 = 最新地图评分（游戏长期评分，来自表现页）；小字 = 统计范围内在这张图的平均表现分。地图下方是英文名与包点数</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">15</div><div class="blk-title"><h2>地图池</h2><div class="sub">大字 = 最新地图评分（游戏长期评分，来自表现页）；小字 = 统计范围内在这张图的平均表现分。地图下方是英文名与包点数</div></div></div>
     <div class="card reveal" style="padding:0"><div class="scroll" style="border:0"><table id="mapTable"></table></div></div>
     <div class="legend-row"><span><i class="sw heat4"></i>S（≥420）</span><span><i class="sw heat3"></i>A（315–419）</span><span><i class="sw heat1"></i>B 及以下（&lt;315）</span></div>
   </section>
 
   <section class="blk" id="s-issues">
-    <div class="blk-head reveal"><div class="blk-no num">15</div><div class="blk-title"><h2>团队问题</h2><div class="sub" id="issueSub"></div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">16</div><div class="blk-title"><h2>团队问题</h2><div class="sub" id="issueSub"></div></div></div>
     <div class="card reveal" id="teamIssues"></div>
   </section>
 
   <section class="blk" id="s-plan">
-    <div class="blk-head reveal"><div class="blk-no num">16</div><div class="blk-title"><h2>行动计划</h2><div class="sub">教练建议：团队约定 + 每人练什么 + 下一阶段看哪些数字</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">17</div><div class="blk-title"><h2>行动计划</h2><div class="sub">教练建议：团队约定 + 每人练什么 + 下一阶段看哪些数字</div></div></div>
     <div class="grid2">
       <div class="card reveal listbox todo"><h3>团队约定 <span class="tiny">每把都执行</span></h3><div id="planRules"></div></div>
       <div class="card reveal listbox todo"><h3>训练安排 <span class="tiny">按周执行</span></h3><div id="planTrain"></div></div>
@@ -414,12 +483,12 @@
   </section>
 
   <section class="blk" id="s-matches">
-    <div class="blk-head reveal"><div class="blk-no num">17</div><div class="blk-title"><h2>逐场明细</h2><div class="sub">最新的在最上面；点开看完整 10 人计分板（对手和路人不显示名字）</div></div><div class="right"><button class="btn" id="expandAll" type="button">全部展开</button></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">18</div><div class="blk-title"><h2>逐场明细</h2><div class="sub">最新的在最上面；点开看完整 10 人计分板（对手和路人不显示名字）</div></div><div class="right"><button class="btn" id="expandAll" type="button">全部展开</button></div></div>
     <div id="matchList"></div>
   </section>
 
   <section class="blk" id="s-help">
-    <div class="blk-head reveal"><div class="blk-no num">18</div><div class="blk-title"><h2>指标说明与数据局限</h2></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">19</div><div class="blk-title"><h2>指标说明与数据局限</h2></div></div>
     <div class="card reveal">
       <ul>
         <li><b>回合执行指标（估算）</b>：下包率、回防成功率、守包成功率、补枪率都由计分板的下包 / 拆包 / 补枪 / 死亡总数算出。截图里没有上下半场比分，进攻回合按「上半场 12 回合 + 下包次数」推断哪一方先进攻，推断不了的按总回合一半估算（加时赛攻防交替，本来就是一半）。</li>
