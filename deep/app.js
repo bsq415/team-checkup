@@ -196,13 +196,13 @@
   var FACTORS = [
     // [名称, 合计取值, 单场取值, 格式, 方向(1 越高越好 / -1 越低越好), 说明]
     ["补枪率差（我 − 敌）", function (a) { return a.tradeDiff; }, function (m) { return m.U.D && m.E.D ? m.U.tr / m.U.D - m.E.tr / m.E.D : null; }, ppDiff, 1, "双方补枪数 ÷ 各自死亡数的差值"],
-    ["对方下包率", function (a) { return a.eplRate; }, function (m) { return m.atkE ? m.E.pl / m.atkE : null; }, null, -1, "对方下包数 ÷ 推断或估计的进攻回合"],
-    ["我方下包率", function (a) { return a.plRate; }, function (m) { return m.atkU ? m.U.pl / m.atkU : null; }, null, 1, "我方下包数 ÷ 推断或估计的进攻回合"],
-    ["开局胜率（首杀占比）", function (a) { return a.fkRate; }, function (m) { return m.R ? m.U.fk / m.R : null; }, null, 1, "每回合第一个击杀是我方拿的比例"],
-    ["我方补枪率", function (a) { return a.trade; }, function (m) { return m.U.D ? m.U.tr / m.U.D : null; }, null, 1, "我方补枪数 ÷ 我方阵亡数，非机会转化率"],
-    ["对方补枪率", function (a) { return a.eTrade; }, function (m) { return m.E.D ? m.E.tr / m.E.D : null; }, null, -1, "对方补枪数 ÷ 对方阵亡数，非机会转化率"],
-    ["回防成功率", function (a) { return a.retake; }, function (m) { return m.E.pl ? m.U.df / m.E.pl : null; }, null, 1, "对方下包后，我方拆掉的比例"],
-    ["守包成功率", function (a) { return a.hold; }, function (m) { return m.U.pl ? 1 - m.E.df / m.U.pl : null; }, null, 1, "我方下包后，没被对方拆掉的比例"]
+    ["对方下包率（估）", function (a) { return a.eplRate; }, function (m) { return m.atkE ? m.E.pl / m.atkE : null; }, null, -1, "对方下包数 ÷ 推断或估计的进攻回合"],
+    ["我方下包率（估）", function (a) { return a.plRate; }, function (m) { return m.atkU ? m.U.pl / m.atkU : null; }, null, 1, "我方下包数 ÷ 推断或估计的进攻回合"],
+    ["我方首杀占比", function (a) { return a.fkRate; }, function (m) { return m.R ? m.U.fk / m.R : null; }, null, 1, "每回合第一个击杀是我方拿的比例"],
+    ["我方补枪 ÷ 阵亡", function (a) { return a.trade; }, function (m) { return m.U.D ? m.U.tr / m.U.D : null; }, null, 1, "我方补枪数 ÷ 我方阵亡数，非机会转化率"],
+    ["对方补枪 ÷ 阵亡", function (a) { return a.eTrade; }, function (m) { return m.E.D ? m.E.tr / m.E.D : null; }, null, -1, "对方补枪数 ÷ 对方阵亡数，非机会转化率"],
+    ["对方下包后拆掉", function (a) { return a.retake; }, function (m) { return m.E.pl ? m.U.df / m.E.pl : null; }, null, 1, "对方下包后，我方拆掉的比例"],
+    ["我方下包后未被拆", function (a) { return a.hold; }, function (m) { return m.U.pl ? 1 - m.E.df / m.U.pl : null; }, null, 1, "我方下包后，没被对方拆掉的比例"]
   ];
 
   function gamesOf(id) { return matches.filter(function (m) { return m.byPid[id]; }).map(function (m) { return { m: m, r: m.byPid[id], p: m.perf[id] || null }; }); }
@@ -306,7 +306,7 @@
   function short(d) { return d.length >= 10 ? d.slice(5) : d; }
   function resWord(m) { return m.res === "W" ? "胜" : m.res === "L" ? "负" : "平"; }
   function resHtml(m) { return '<span class="res-' + m.res + '">' + resWord(m) + " " + m.us + ":" + m.them + "</span>"; }
-  function winLabel(){return !state.win?"全部比赛":("近 "+state.win+(state.exact?" 条记录（同日存储顺序）":" 场起，含边界整日"));}
+  function winLabel(){return !state.win?"全部比赛":("近 "+state.win+(state.exact?" 条（同日按记录顺序）":" 场，含同日其他比赛"));}
   function playerTag(p, txt) { return '<span style="' + cstyle(p) + ';display:inline-flex;align-items:center;gap:6px"><span class="dot"></span>' + esc(txt || p.id) + "</span>"; }
   function th(p) { return '<th style="' + cstyle(p) + '"><span style="display:inline-flex;align-items:center;gap:6px"><span class="dot"></span>' + esc(p.id) + "</span></th>"; }
   function deltaChip(v, base, lowerBetter) {
@@ -363,21 +363,35 @@
     requestAnimationFrame(step);
     setTimeout(function () { el.textContent = (dec ? to.toFixed(dec) : Math.round(to)) + (suffix || ""); }, dur + 120);
   }
+  const drillLabel = name => ({
+    '对方先锋击杀':'对方先锋每回合击杀','对方补枪率':'对方补枪数 ÷ 对方阵亡数',
+    '开局后多赢回合':'首杀模型偏差（回合/场）','回防成功率':'拆包数 ÷ 对方下包数',
+    '守包成功率':'下包后未被拆的比例','先锋对位差':'双方先锋表现分差'
+  }[name] || name);
+  const fold = (name,html) => '<details class="evidence"><summary>'+esc(name)+'</summary>'+html+'</details>';
+  function openGroups(ms) {
+    return [1,-1,0].map(sign=>{
+      const group=ms.filter(m=>Math.sign(m.U.fk-m.E.fk)===sign);
+      if(!group.length)return '';
+      const won=group.filter(m=>m.res==="W").length;
+      return '<span>'+(sign>0?'我方首杀更多':sign<0?'对面首杀更多':'首杀持平')+' <b>'+won+' 胜 / '+group.length+' 场</b></span>';
+    }).join("");
+  }
   function renderHero() {
-    $("title").textContent = "深度复盘";
-    document.title = "深度复盘 · 回合之间";
-    $("kicker").textContent = "TEAM CHECKUP  /  竞技模式";
+    $("title").textContent = "比赛复盘";
+    document.title = "比赛复盘 · 回合之间";
+    $("kicker").textContent = "VALORANT  /  竞技模式";
     var first = matches.length ? matches[0].date : "—", last = matches.length ? matches[matches.length - 1].date : "—";
-    $("heroCount").textContent = matches.length + " 场 · " + short(first) + "—" + short(last);
-    $("meta").innerHTML = "数据 " + esc(first) + " ~ " + esc(last) + "，共 " + matches.length + " 场比赛（每场含 10 人计分板）· 评语更新于 " + esc(NOTES.评语更新 || "—") +
-      (NOTES.评语依据 ? "<br>评语依据：" + esc(NOTES.评语依据) : "");
     var tw = teamWin();
     $("editionCount").textContent=matches.length+" 场";
-    $("scopeText").textContent=winLabel()+" · 团队 "+tw.length+" 场；个人按各自出场取窗口。";
-    $("pingScope").innerHTML="<b>"+pingNote(tw)+"</b> · 2026-12-01 起，bsq 在马来西亚连国服，约 70–90 ms。样本保留，不能把前后差异都归因于延迟。 <a href='../index.html#latency'>看同场对照 ↗</a><br>"+
-      "只按比赛日期排列，同日先后不明。"+(state.exact?"旧法可能切开同日，仅供对照，不代表真实最近 N 场。":"窗口跨到某一天时，保留当天全部相关比赛。")+" 评语及排名基于全样本。";
-    $("footer").textContent="来源：比赛详情计分板、表现页等 · 数据版本 "+window.DEEP_META.version;
-
+    $("heroCount").textContent = tw.length+" 场 · "+short(tw[0]?.date||first)+" — "+short(tw.at(-1)?.date||last);
+    $("meta").textContent = '个人只看自己打过的场次。排名、建议和逐场记录覆盖全部 '+matches.length+' 场。';
+    $("scopeText").textContent=state.win?(state.exact?'只取 '+state.win+' 条，同日按记录顺序，不一定是最后打的几场。':'近 '+state.win+' 场连同当天其他比赛，共 '+tw.length+' 场。'):'同日比赛不分先后。';
+    $("pingScope").innerHTML=pingCount(tw)?'其中 '+pingCount(tw)+' 场在 bsq 的高延迟期（自述 70–90 ms）。 <a href="../index.html#latency">看 12 月前后表现 ↗</a>':'';
+    $("firstCall").innerHTML='<a href="#s-open">拿到首杀，接下来怎么打？ ↘</a><div>'+openGroups(tw)+'</div><p>这里比的是整场首杀和比赛结果。拿人先报点，等队友跟上再清下一个角。</p>';
+    const timed=(window.TEAM_DATA?.matches||[]).map((m,i)=>({m,i})).filter(({m})=>m.timeline?.rounds?.length&&m.score?.[0]+m.score?.[1]===m.timeline.rounds.length);
+    $("timelineLinks").innerHTML=timed.map(({m,i})=>`<a href="../index.html?match=${i}&amp;rounds=1#matches">${esc(short(m.date))} · ${esc(m.map)}　${m.score.join(":")}　看 ${m.timeline.rounds.length} 个回合 ↗</a>`).join("");
+    $("footer").textContent="游戏内计分板与表现页 · "+first+" 至 "+last+" · "+matches.length+" 场";
     var W = tw.filter(function (m) { return m.res === "W"; }).length, L = tw.filter(function (m) { return m.res === "L"; }).length, D = tw.length - W - L;
     var ru = sum(tw.map(function (m) { return m.us; })), rt = sum(tw.map(function (m) { return m.them; }));
     var fk = sum(tw.map(function (m) { return m.teamFK["我"]; })), R = sum(tw.map(function (m) { return m.R; }));
@@ -385,12 +399,12 @@
     var ta = teamAgg(tw);
     var form = clip(tw,10,m=>m.date).map(function (m) { return '<span class="chip ' + m.res + '"' + tipAttr(esc(m.date) + " · " + esc(m.map) + " · " + resWord(m) + " " + m.us + ":" + m.them) + ">" + resWord(m) + "</span>"; }).join("");
     var k = [
-      ["场次", tw.length, 0, "", "统计范围：" + winLabel()],
+      ["场次", tw.length, 0, "", "所选比赛 · " + winLabel()],
       ["胜率", tw.length ? W / tw.length * 100 : 0, 1, "%", W + " 胜 " + D + " 平 " + L + " 负"],
-      ["回合", ru, 0, "", "我方 " + ru + " : " + rt + " 对方"],
+      ["赢下回合", ru, 0, "", "我方 " + ru + " : " + rt + " 对方"],
       ["首杀占比", R ? fk / R * 100 : 0, 1, "%", "首杀 " + fk + " / " + R + " 回合"],
-      ["全队 K/D", ta.kd, 3, "", "击杀 / 阵亡 " + kO + " / " + ta.U.D + " · 旧法双方击杀比 " + f3(ta.killRatio)],
-      ["补枪率", isNum(ta.trade) ? ta.trade * 100 : null, 1, "%", "补枪 ÷ 阵亡 · 对手 " + pct(ta.eTrade)]
+      ["全队 K/D", ta.kd, 3, "", "击杀 / 阵亡 " + kO + " / " + ta.U.D],
+      ["补枪次数", ta.U.tr, 0, "", "对手 " + ta.E.tr + " 次"]
     ];
     $("kpis").innerHTML = k.map(function (x, i) {
       return '<div class="kpi"><div class="k">' + x[0] + '</div><div class="v num" id="kpi' + i + '">—</div><div class="d">' + esc(x[4]) + "</div>" + (i === 1 ? '<div class="form">' + form + "</div>" : "") + "</div>";
@@ -450,7 +464,7 @@
   }
   function binomLE(k, n, p) { var t = 0, c = 1; for (var i = 0; i <= n; i++) { if (i > 0) c = c * (n - i + 1) / i; if (i <= k) t += c * Math.pow(p, i) * Math.pow(1 - p, n - i); } return t; }
   function verdictChip(v) {
-    var map = { "不成立": "v-no", "证据不足": "v-weak", "多半是波动": "v-weak", "部分成立": "v-part", "成立": "v-yes", "样本少": "v-weak" };
+    var map = { "不成立": "v-no", "证据不足": "v-weak", "多半是波动": "v-weak", "部分成立": "v-part", "成立": "v-yes", "场次少": "v-weak" };
     return '<span class="verdict ' + (map[v] || "v-weak") + '">' + esc(v) + "</span>";
   }
   function miniBars(items) { // [标签, 0~1 的值, 备注]
@@ -465,14 +479,14 @@
 
   function renderCore() {
     var tw = teamWin(), C = NOTES.本质 || {}, N = tw.length, ta = teamAgg(tw);
-    $("coreSub").textContent = "文字结论基于全部 " + matches.length + " 场；图表随顶部统计范围变化（当前：" + winLabel() + "，" + N + " 场）";
+    $("coreSub").textContent = "先选一个场景。下面的例子看全部 " + matches.length + " 场，图表看所选 " + N + " 场。";
     // ---- 开头：个人 vs 团队 ----
     var ours = [], opp = [], rnd = [];
     tw.forEach(function (m) { m.sb.forEach(function (r) { (r.team === "敌" ? opp : r.pid ? ours : rnd).push(r.sc); }); });
     var strip = [
-      ["我们五人场均表现分", f0(mean(ours)), "对手 " + f0(mean(opp)) + " · 路人队友 " + f0(mean(rnd))],
+      ["队员场均表现分", f0(mean(ours)), "对手 " + f0(mean(opp)) + " · 路人队友 " + f0(mean(rnd))],
       ["击杀", ta.U.K + " : " + ta.E.K, "全队 K/D " + f3(ta.kd) + " · 双方击杀比 " + f3(ta.killRatio)],
-      ["开局胜率", pct(ta.fkRate), "首杀 " + ta.U.fk + " / " + ta.R + " 回合"],
+      ["首杀占比", pct(ta.fkRate), "首杀 " + ta.U.fk + " / " + ta.R + " 回合"],
       ["回合", ta.us + " : " + ta.them, "回合胜率 " + pct(ta.R ? ta.us / ta.R : null)],
       ["战绩", wl(tw), "胜率 " + pct(ta.winRate)]
     ];
@@ -481,22 +495,16 @@
       (C.开头 ? '<p class="sub" style="margin:12px 0 0">' + esc(C.开头) + "</p>" : "");
     // ---- 冰山：现象在上，本质在下 ----
     var roots = C.根因 || [];
-    $("coreIce").innerHTML = '<div class="ice-top"><div class="ice-lbl">水面上 · 平时看到、讨论的现象</div><div class="ice-chips">' + (C.现象 || []).map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div></div>" +
-      '<svg class="ice-wave" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 Q 50 0 100 12 T 200 12 T 300 12 T 400 12 T 500 12 T 600 12 T 700 12 T 800 12 T 900 12 T 1000 12 T 1100 12 T 1200 12 V24 H0Z"/></svg>' +
-      '<div class="ice-bot"><div class="ice-lbl">水面下 · 值得验证的解释（点开看证据）</div><div class="ice-roots">' + roots.map(function (r, i) {
-        return '<a href="#core-' + i + '"><span class="n num">' + String(i + 1).padStart(2, "0") + "</span><b>" + esc(r.标题) + "</b><span>" + esc(r.一句 || "") + "</span>" + (r.解释现象 ? '<span class="expl">解释了：' + esc(r.解释现象) + "</span>" : "") + "</a>";
-      }).join("") + "</div></div>";
-    // ---- 根因（文字 + 图） ----
-    $("coreRoots").innerHTML = roots.map(function (r, i) {
-      return '<div class="card ess" id="core-' + i + '"><div class="ess-grid' + (r.图 === "常量变量" ? " wide" : "") + '"><div>' +
-        '<div class="ess-no">本质 ' + String(i + 1).padStart(2, "0") + "</div><h3>" + esc(r.标题) + "</h3>" +
-        "<dl>" + (r.现象 ? '<div class="dg"><dt>表面现象</dt><dd class="muted">' + esc(r.现象) + "</dd></div>" : "") +
-        (r.本质 ? '<div class="dg"><dt>本质</dt><dd class="essence">' + esc(r.本质) + "</dd></div>" : "") +
-        (r.证据 && r.证据.length ? '<div class="dg"><dt>证据（全部比赛）</dt><dd>' + list(r.证据) + "</dd></div>" : "") +
-        (r.游戏里 ? '<div class="dg"><dt>放到游戏里看</dt><dd>' + esc(r.游戏里) + "</dd></div>" : "") +
-        (r.抓手 ? '<div class="dg"><dt>所以要做的</dt><dd class="todo-line">' + esc(r.抓手) + "</dd></div>" : "") + "</dl></div>" +
-        '<div class="ess-viz" id="coreViz-' + esc(r.图 || "") + '"></div></div></div>';
-    }).join("");
+    $("coreIce").innerHTML = '<div class="ice-roots">' + roots.map((r,i)=>
+      '<a href="#core-'+i+'"><span class="n num">0'+(i+1)+'</span><b>'+esc(r.标题)+'</b><span>'+esc(r.一句)+'</span><span class="expl">'+esc(r.解释现象)+'</span></a>').join("")+'</div>'+
+      fold("更多复盘问题",'<div class="ice-chips">'+(C.现象||[]).map(t=>'<span>'+esc(t)+'</span>').join("")+'</div>');
+    $("coreRoots").innerHTML = roots.map((r,i)=>`<article class="card ess" id="core-${i}">
+        <div class="ess-no">配合练习 0${i+1}</div><h3>${esc(r.标题)}</h3>
+        <div class="ess-grid"><div><p class="sub">${esc(r.现象)}</p><p>${esc(r.本质)}</p></div>
+        <div class="game-step"><b>下一把</b><p>${esc(r.游戏里)}</p><p>${esc(r.抓手)}</p></div></div>
+        ${fold(["看证据 · 首杀和比分","看证据 · 四个位置的胜负对比","看证据 · 五名队员的胜负表现"][i],
+          '<p class="tiny">文字按全部比赛整理，图表随筛选变化。</p>'+list(r.证据)+'<div class="ess-viz" id="coreViz-'+esc(r.图||"")+'"></div>')}
+      </article>`).join("");
     var need = function (id, n) { var el = $(id); if (!el) return false; if (N < n) { el.innerHTML = '<p class="muted">统计范围内只有 ' + N + " 场，至少需要 " + n + " 场才看得出规律。切到「全部」再看。</p>"; return false; } return true; };
     if (need("coreViz-开局之后", 10)) drawSplit(tw);
     if (need("coreViz-先锋对位", 10)) drawRoles(tw);
@@ -507,8 +515,8 @@
       var M = TEAM_METRIC[lv.指标], cur = M ? M[0](ta) : null, fmt = M ? M[1] : f2;
       var unknown = !isNum(cur), ok = !unknown && (lv.方向 === "<=" ? cur <= lv.值 : cur >= lv.值);
       return '<div class="lever"><div class="ln num">' + (i + 1) + "</div><div><b>" + esc(lv.标题) + '</b><p class="sub">' + esc(lv.内容 || "") + "</p>" +
-        (lv.指标 ? '<div class="goal" style="--c:var(--s1);margin:6px 0 0"><span>看这个数：<b>' + esc(lv.指标) + " " + (lv.方向 === "<=" ? "≤" : "≥") + " " + esc(fmt(lv.值)) + "</b></span>" + (lv.说明 ? '<span class="tiny">' + esc(lv.说明) + "</span>" : "") +
-          '<span class="sub">当前 ' + (unknown ? "—" : fmt(cur)) + '</span><span class="st ' + (unknown ? "unk" : ok ? "ok" : "no") + '">' + (unknown ? "？" : ok ? "✓ 已达标" : "✗ 未达标") + "</span></div>" : "") + "</div></div>";
+        (lv.指标 ? fold("看训练目标",'<div class="goal" style="--c:var(--s1);margin:6px 0 0"><span>看这个数：<b>' + esc(drillLabel(lv.指标)) + " " + (lv.方向 === "<=" ? "≤" : "≥") + " " + esc(fmt(lv.值)) + "</b></span>" + (lv.说明 ? '<span class="tiny">' + esc(lv.说明) + "</span>" : "") +
+          '<span class="sub">当前 ' + (unknown ? "—" : fmt(cur)) + '</span><span class="st ' + (unknown ? "unk" : ok ? "ok" : "no") + '">' + (unknown ? "？" : ok ? "✓ 已达标" : "✗ 未达标") + "</span></div>") : "") + "</div></div>";
     }).join("");
   }
 
@@ -538,7 +546,7 @@
     var Lm = tw.filter(function (m) { return m.res === "L"; }), Wm = tw.filter(function (m) { return m.res === "W"; });
     var lMore = Lm.filter(function (m) { return m.U.fk >= m.E.fk; }).length, wLess = Wm.filter(function (m) { return m.U.fk < m.E.fk; }).length;
     var aw = teamAgg(Wm), al = teamAgg(Lm);
-    el.innerHTML = '<div class="legend-row" style="margin:0 0 8px"><span><span class="sw" style="background:var(--s4)"></span>首杀拟合项</span><span><span class="sw" style="background:var(--s1)"></span>残差项（原版称「首杀之后」）</span></div>' + s.join("") +
+    el.innerHTML = '<div class="legend-row" style="margin:0 0 8px"><span><span class="sw" style="background:var(--s4)"></span>首杀拟合项</span><span><span class="sw" style="background:var(--s1)"></span>残差项（无法从比分还原发生时间）</span></div>' + s.join("") +
       '<div class="facts"><div><b class="num">' + pct(share) + "</b><span>胜负组分解中，残差项所占比例</span></div>" +
       '<div><b class="num">' + pct(isNum(sp.r) ? sp.r * sp.r : null) + "</b><span>首杀差能解释的回合差（r = " + f2(sp.r) + "）</span></div>" +
       '<div><b class="num">' + lMore + " / " + Lm.length + "</b><span>败局里首杀不比对面少</span></div>" +
@@ -608,7 +616,7 @@
       var r = g.length >= 8 ? corr(g.map(function (m) { return m.byPid[p.id].sc; }), g.map(function (m) { return m.rd; })) : null;
       return { p: p, n: g.length, r: r, W: part("W"), L: part("L") };
     }).filter(function (o) { return o.n; });
-    var tag = function (r) { return !isNum(r) ? '<span class="verdict v-weak">样本少</span>' : r >= 0.5 ? '<span class="verdict v-yes">变量 · 胜负手</span>' : Math.abs(r) < 0.35 ? '<span class="verdict v-no">常量</span>' : '<span class="verdict v-part">半相关</span>'; };
+    var tag = function (r) { return !isNum(r) ? '<span class="verdict v-weak">场次少</span>' : r >= 0.5 ? '<span class="verdict v-yes">变量 · 胜负手</span>' : Math.abs(r) < 0.35 ? '<span class="verdict v-no">常量</span>' : '<span class="verdict v-part">半相关</span>'; };
     var cell = function (a, b, fmt, lowerBetter) {
       if (!isNum(a) || !isNum(b)) return '<td class="num muted">—</td>';
       var d = b - a, rel = a ? d / a : 0, cls = Math.abs(rel) < 0.1 ? "flat" : (d > 0) !== !!lowerBetter ? "up" : "down";
@@ -621,7 +629,7 @@
           '<td class="num"><span style="display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--surface-3);vertical-align:middle;margin-right:6px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(rw * 100) + "%;background:" + color(o.p) + '"></i></span><b>' + f2(o.r) + "</b></td>" +
           cell(o.W.sc, o.L.sc, f0) + cell(o.W.K, o.L.K, f2) + cell(o.W.fk, o.L.fk, f3) + cell(o.W.D, o.L.D, f2, true) + "<td>" + tag(o.r) + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
-      '<p class="tiny" style="margin-top:8px">沿用原版分类：|r| &lt; 0.35 为「常量」，r ≥ 0.50 为「变量」，其余为「半相关」。这里是表现分与净胜回合率的样本相关，不是对发挥稳定性或个人责任的因果判断；相关性只在至少 8 场时展示。</p>';
+      '<p class="tiny" style="margin-top:8px">分组规则：|r| &lt; 0.35 为「常量」，r ≥ 0.50 为「变量」，其余为「半相关」。这里是表现分与净胜回合率的样本相关，不是对发挥稳定性或个人责任的因果判断；相关性只在至少 8 场时展示。</p>';
   }
 
   function renderChecks(tw) {
@@ -629,39 +637,39 @@
     // 1 连打下滑
     (function () {
       var ordered = tw.filter(m=>isNum(m.dayIdx));
-      if(!ordered.length){out.push({q:"连着打会越打越差",v:"无法检验",body:miniBars([["第 1 把",null,"次序缺失"],["第 2 把",null,"次序缺失"],["第 3 把",null,"次序缺失"],["第 4 把及以后",null,"次序缺失"]]),so:"缺可靠开局时间。不能把同日文件的显示顺序当作真实第几把。补全时间后再看场序与净胜回合率。"});return;}
+      if(!ordered.length){out.push({q:"连着打会越打越差吗？",v:"无法检验",body:miniBars([["第 1 把",null,"次序缺失"],["第 2 把",null,"次序缺失"],["第 3 把",null,"次序缺失"],["第 4 把及以后",null,"次序缺失"]]),so:"缺可靠开局时间。不能把同日文件的显示顺序当作真实第几把。补全时间后再看场序与净胜回合率。"});return;}
       var g = [[1, 1, "第 1 把"], [2, 2, "第 2 把"], [3, 3, "第 3 把"], [4, 99, "第 4 把及以后"]].map(function (b) { var gg = ordered.filter(function (m) { return m.dayIdx >= b[0] && m.dayIdx <= b[1]; }); return [b[2], wr(gg), wl(gg)]; });
       var r=corr(ordered.map(m=>m.dayIdx),ordered.map(m=>m.rd));
-      var v = ordered.length < 12 || !isNum(r) ? "样本少" : r <= -0.2 ? "成立" : "不成立";
-      out.push({ q: "连着打会越打越差", v: v, body: miniBars(g) + '<p class="tiny">当天第几把 与 净胜回合率 的相关 r = ' + f2(r) + "</p>",
-        so: "按原版 r ≤ −0.20 作为负向描述阈值，不证明疲劳导致下滑。" });
+      var v = ordered.length < 12 || !isNum(r) ? "场次少" : r <= -0.2 ? "成立" : "不成立";
+      out.push({ q: "连着打会越打越差吗？", v: v, body: miniBars(g) + '<p class="tiny">当天第几把 与 净胜回合率 的相关 r = ' + f2(r) + "</p>",
+        so: "以 r ≤ −0.20 作为负向描述阈值，不证明疲劳导致下滑。" });
     })();
     // 2 输了上头
     (function () {
       var aW = [], aL = [];
       tw.forEach(function(m){if(m.prev && tw.includes(m.prev)) (m.prev.res==="W"?aW:aL).push(m);});
-      if(!aW.length&&!aL.length){out.push({q:"输一把就上头，下一把也输",v:"无法检验",body:miniBars([["上一把赢了",null,"无可靠场序"],["上一把没赢",null,"无可靠场序"]]),so:"旧法只看同日相邻两场，比较前一场赢与未赢后的胜率。缺少可靠场序，也无法从胜负读取情绪。"});return;}
-      var a = wr(aW), b = wr(aL), v = aL.length < 5 || aW.length < 5 ? "样本少" : b < a - 0.15 ? "成立" : "不成立";
-      out.push({ q: "输一把就上头，下一把也输", v: v, body: miniBars([["上一把赢了", a, wl(aW)], ["上一把没赢", b, wl(aL)]]) + '<p class="tiny">只看同一天里相邻的两把</p>',
-        so:"两组至少各 5 场；旧标准为未胜后胜率低超过 15 个百分点。即使满足，也不能判断情绪。" });
+      if(!aW.length&&!aL.length){out.push({q:"输完一把，下一把更难赢吗？",v:"无法检验",body:miniBars([["上一把赢了",null,"无可靠场序"],["上一把没赢",null,"无可靠场序"]]),so:"只看同日相邻两场，比较前一场赢与未赢后的胜率。缺少可靠场序，也无法从胜负读取情绪。"});return;}
+      var a = wr(aW), b = wr(aL), v = aL.length < 5 || aW.length < 5 ? "场次少" : b < a - 0.15 ? "成立" : "不成立";
+      out.push({ q: "输完一把，下一把更难赢吗？", v: v, body: miniBars([["上一把赢了", a, wl(aW)], ["上一把没赢", b, wl(aL)]]) + '<p class="tiny">只看同一天里相邻的两把</p>',
+        so:"两组至少各 5 场；参考线为未胜后胜率低超过 15 个百分点。即使满足，也不能判断情绪。" });
     })();
     // 3 五排不如带路人
     (function () {
       var a = tw.filter(function (m) { return m.stack >= 5; }), b = tw.filter(function (m) { return m.stack < 5; });
       var close = function (g) { var c = g.filter(function (m) { return Math.abs(m.us - m.them) <= 3; }); return c.filter(function (m) { return m.res === "W"; }).length + " 胜 / " + c.length + " 场"; };
       var d = isNum(rshare(a)) && isNum(rshare(b)) ? rshare(b) - rshare(a) : null;
-      var v = N < 12 || a.length < 6 || b.length < 6 || !isNum(d) ? "样本少" : Math.abs(d) < 0.05 ? "证据不足" : d > 0 ? "成立" : "不成立";
-      out.push({ q: "五人齐排不如带路人", v: v, body: miniBars([["五排 · 胜率", wr(a), wl(a)], ["非五排 · 胜率", wr(b), wl(b)], ["五排 · 回合胜率", rshare(a), "焦灼局 " + close(a)], ["非五排 · 回合胜率", rshare(b), "焦灼局 " + close(b)]]) + '<p class="tiny">焦灼局 = 比分差 ≤ 3</p>',
+      var v = N < 12 || a.length < 6 || b.length < 6 || !isNum(d) ? "场次少" : Math.abs(d) < 0.05 ? "证据不足" : d > 0 ? "成立" : "不成立";
+      out.push({ q: "五个人一起，反而更难赢？", v: v, body: miniBars([["五人齐 · 胜率", wr(a), wl(a)], ["人没齐 · 胜率", wr(b), wl(b)], ["五人齐 · 回合胜率", rshare(a), "焦灼局 " + close(a)], ["人没齐 · 回合胜率", rshare(b), "焦灼局 " + close(b)]]) + '<p class="tiny">焦灼局 = 比分差 ≤ 3</p>',
         so:"沿用回合胜率差 5 个百分点作为描述阈值。五人齐只指固定成员都在，不代表对手组排方式，更不能排除地图与延迟混杂。" });
     })();
     // 4 最近连败
     (function () {
-      if (N < 20) { out.push({ q: "最近连败 = 状态崩了", v: "样本少", body: '<p class="tiny">需要统计范围 ≥ 20 场，切到「全部」。</p>', so: "" }); return; }
+      if (N < 20) { out.push({ q: "最近几场状态怎么样？", v: "场次少", body: '<p class="tiny">需要统计范围 ≥ 20 场，切到「全部」。</p>', so: "" }); return; }
       var last = clip(tw,10,m=>m.date), before = tw.slice(0,tw.length-last.length), w = last.filter(function (m) { return m.res === "W"; }).length;
       var p = binomLE(w, last.length, 0.5), A = teamAgg(last), B = teamAgg(before);
       var luck = p >= 0.1, real = isNum(A.postOpen) && isNum(B.postOpen) && A.postOpen - B.postOpen <= -1;
       var v=before.length?"仅看阶段":"不可比较";
-      out.push({q:"最近连败 = 状态崩了",v:v,body:'<div class="kv2"><div><b class="num">'+w+' / '+last.length+'</b><span>近期记录中的胜场</span></div><div><b class="num">'+pct(p)+'</b><span>每场独立且胜率 50% 时，不超过该胜场数的概率</span></div><div><b class="num">'+pct(B.fkRate)+' → '+pct(A.fkRate)+'</b><span>首杀占比：此前 → 近期</span></div><div><b class="num">'+signed1(B.postOpen)+' → '+signed1(A.postOpen)+'</b><span>首杀模型残差 / 场：此前 → 近期</span></div></div>',
+      out.push({q:"最近几场状态怎么样？",v:v,body:'<div class="kv2"><div><b class="num">'+w+' / '+last.length+'</b><span>近期记录中的胜场</span></div><div><b class="num">'+pct(p)+'</b><span>每场独立且胜率 50% 时，不超过该胜场数的概率</span></div><div><b class="num">'+pct(B.fkRate)+' → '+pct(A.fkRate)+'</b><span>首杀占比：此前 → 近期</span></div><div><b class="num">'+signed1(B.postOpen)+' → '+signed1(A.postOpen)+'</b><span>首杀模型残差 / 场：此前 → 近期</span></div></div>',
         so:"按目标近 10 条的当前边界规则取样。未核实连败顺序；二项下尾概率与残差只刻画波动，不能判定状态崩溃。"});
 
 
@@ -674,21 +682,29 @@
       var xs = tw.map(function (m) { var ids = Object.keys(m.byPid); return ids.length ? ids.filter(function (id) { return top2[id] && top2[id].indexOf(m.byPid[id].hero) < 0; }).length / ids.length : 0; });
       var r = corr(xs, tw.map(function (m) { return m.rd; }));
       var lo = tw.filter(function (m, i) { return xs[i] <= 0.25; }), hi = tw.filter(function (m, i) { return xs[i] > 0.25; });
-      var v = N < 12 || !isNum(r) ? "样本少" : r <= -0.2 ? "成立" : "不成立";
-      out.push({ q: "英雄池不固定导致输", v: v, body: miniBars([["拿手英雄为主", rshare(lo), "回合胜率 · " + wl(lo)], ["非拿手英雄较多", rshare(hi), "回合胜率 · " + wl(hi)]]) + '<p class="tiny">拿手英雄 = 每人出场最多的 2 个；非拿手英雄占比 与 净胜回合率 r = ' + f2(r) + "</p>",
-        so:"非高频英雄占比超过 25% 归入第二组；旧法只看负向相关是否达到 −0.20。高频不等于熟练，不能据此认定输赢原因。" });
+      var v = N < 12 || !isNum(r) ? "场次少" : r <= -0.2 ? "成立" : "不成立";
+      out.push({ q: "换掉常用英雄，成绩差很多吗？", v: v, body: miniBars([["常用英雄为主", rshare(lo), "回合胜率 · " + wl(lo)], ["非常用英雄较多", rshare(hi), "回合胜率 · " + wl(hi)]]) + '<p class="tiny">拿手英雄 = 每人出场最多的 2 个；非常用英雄占比 与 净胜回合率 r = ' + f2(r) + "</p>",
+        so:"非高频英雄占比超过 25% 归入第二组；只看负向相关是否达到 −0.20。高频不等于熟练，不能据此认定输赢原因。" });
     })();
     // 6 决斗死得多
     (function () {
       var share = function (g) { var d = 0, t = 0; g.forEach(function (m) { m.sb.forEach(function (r) { if (r.team === "我") { t += r.D; if (r.role === "决斗") d += r.D; } }); }); return t ? d / t : null; };
       var Wm = tw.filter(function (m) { return m.res === "W"; }), Lm = tw.filter(function (m) { return m.res === "L"; }), a = share(Wm), b = share(Lm);
-      var v = N < 10 || Wm.length < 3 || Lm.length < 3 ? "样本少" : Math.abs(a - b) < 0.05 ? "不成立" : b > a ? "成立" : "不成立";
-      out.push({ q: "决斗手死得多，所以输", v: v, body: miniBars([["胜局 · 决斗位死亡占全队", a, ""], ["败局 · 决斗位死亡占全队", b, ""]]),
-        so:"计入含路人的完整五人。原法以胜败组死亡占比差 5 个百分点分组；决斗人数和输掉回合数也会影响死亡。" });
+      var v = N < 10 || Wm.length < 3 || Lm.length < 3 ? "场次少" : Math.abs(a - b) < 0.05 ? "不成立" : b > a ? "成立" : "不成立";
+      out.push({ q: "输的场次，决斗占了更多阵亡吗？", v: v, body: miniBars([["胜局 · 决斗位死亡占全队", a, ""], ["败局 · 决斗位死亡占全队", b, ""]]),
+        so:"计入含路人的完整五人。以胜败组死亡占比差 5 个百分点分组；决斗人数和输掉回合数也会影响死亡。" });
     })();
-    $("coreChecks").innerHTML = out.map(function (c) {
-      return '<div class="chk"><div class="q">「' + esc(c.q) + "」" + verdictChip(c.v==="成立"?"达到旧阈值":c.v==="不成立"?"未达旧阈值":c.v) + "</div>" + c.body + (c.so ? '<p class="so">' + esc(c.so) + "</p>" : "") + "</div>";
-    }).join("");
+    const notes=[
+      '同一天哪一把先打还不清楚。下次把开局时间记上，再看越打越累的感觉准不准。',
+      '场次顺序不明，也没有当时的心态记录。先把休息时长和下一场的表现记下来。',
+      '五人齐 '+wl(tw.filter(m=>m.stack===5))+'，其他 '+wl(tw.filter(m=>m.stack<5))+'。谁和谁一起上场，并不能说明对手有多强。',
+      N<20?'选满 20 场再比前后两段。':'近期这组是 '+wl(clip(tw,10,m=>m.date))+'。同一天的先后不明，不代表连胜或连败。',
+      '每个人出场最多的两个算常用英雄。换英雄前先说清楚，这把谁给侦察、谁交烟。',
+      '先看决斗倒下时，队友能不能立刻补枪。只看总阵亡数，分不清是开出空间还是白给。'
+    ];
+    const labels=['当天场次','相邻两场','五人出场','近期战绩','常用英雄','决斗阵亡'];
+    $("coreChecks").innerHTML=out.map((c,i)=>'<div class="chk"><div class="q">'+esc(c.q)+'</div><p class="sub">'+esc(notes[i])+'</p>'+
+      fold("看证据 · "+labels[i],verdictChip(c.v==="成立"?"达到参考线":c.v==="不成立"?"未达参考线":c.v)+c.body+(c.so?'<p class="so">'+esc(c.so)+'</p>':""))+'</div>').join("");
   }
 
   // ---------------- 01 排名 ----------------
@@ -698,7 +714,7 @@
       return '<div class="pcard" style="' + cstyle(p) + '" data-goto="' + esc(p.id) + '" role="button" tabindex="0">' +
         '<div class="rk num">' + (p.known && p.名次 < 99 ? p.名次 : "–") + "</div>" +
         '<div class="score">' + (isNum(p.评分) ? '<b class="num">' + p.评分.toFixed(2) + "</b><span>参考评分 / 10</span>" : "<span>本期无参考分</span>") + (p.档位 ? '<span class="badge" style="margin-top:4px">' + esc(p.档位) + "</span>" : "") + "</div>" +
-        '<div class="nm"><span class="dot"></span>' + esc(p.id) + "</div>" +
+        '<div class="nm"><span class="dot"></span>' + esc(p.id) + '<small class="alias">' + esc(p.游戏名||"") + "</small></div>" +
         '<div class="role">' + roleTag(a.mainRole, a.mainRole + " · " + a.mainHero) + " <span>" + esc(p.定位 || "") + "</span></div>" +
         '<div class="stats"><div><div class="k">均分</div><div class="v num">' + f0(a.sc) + '</div></div><div><div class="k">全场名次</div><div class="v num">' + f1(a.lobby) + '</div></div><div><div class="k">K/D</div><div class="v num">' + f2(a.kd) + "</div></div></div>" +
         sparkline(g.map(function (x) { return x.r.sc; }), color(p)) +
@@ -749,14 +765,14 @@
         '<div class="bar" style="height:8px;--c:var(--good)"><i style="width:' + (rate * 100) + '%"></i></div>' +
         '<div class="tiny" style="margin-top:6px">对手平均表现分 ' + f0(en) + (isNum(rnd) ? " · 路人队友平均 " + f0(rnd) : "") + " · 出场：" +
         Object.keys(who).map(function (id) { return esc(id) + "×" + who[id]; }).join("、") + "</div></div>";
-    }).join("") + '<p class="tiny">样本较小，只说明现象，不代表因果。</p>';
+    }).join("") + '<p class="tiny">这里只看自己队里有谁，不能确定对面的组排方式。</p>';
     // 每日战绩
     var days = {};
     tw.forEach(function (m) { (days[m.date] = days[m.date] || []).push(m); });
     $("dayBox").innerHTML = Object.keys(days).map(function (d) {
       var ms = days[d], w = ms.filter(function (m) { return m.res === "W"; }).length, l = ms.filter(function (m) { return m.res === "L"; }).length;
       return '<div style="display:flex;align-items:center;gap:10px;margin:7px 0;flex-wrap:wrap"><span class="num" style="width:54px;color:var(--ink-2)">' + esc(short(d)) + '</span><span class="form" style="margin:0">' +
-        ms.map(function (m) { return '<span class="chip ' + m.res + '"' + tipAttr(esc(m.map) + " · " + resWord(m) + " " + m.us + ":" + m.them + "<br>开局胜率 " + pct(m.fkShare)) + ">" + esc(m.map.slice(0, 2)) + "</span>"; }).join("") +
+        ms.map(function (m) { return '<span class="chip ' + m.res + '"' + tipAttr(esc(m.map) + " · " + resWord(m) + " " + m.us + ":" + m.them + "<br>首杀占比 " + pct(m.fkShare)) + ">" + esc(m.map.slice(0, 2)) + "</span>"; }).join("") +
         '</span><span class="tiny" style="margin-left:auto">' + w + "胜 " + l + "负"+(ms.length-w-l?" "+(ms.length-w-l)+"平":"")+(pingCount(ms)?" · 高延迟 "+pingCount(ms):"")+"</span></div>";
     }).join("");
     // 当天第几把
@@ -782,7 +798,7 @@
     ["表现分"],
     ["均值", function (o) { return o.sc; }, f0, 1], ["中位数", function (o) { return o.med; }, f0, 1], ["波动（标准差，越小越稳）", function (o) { return o.sd; }, f0, -1],
     ["最低", function (o) { return o.min; }, f0, 1], ["最高", function (o) { return o.max; }, f0, 1], ["≥330 优秀场", function (o) { return o.good; }, f0, 1], ["<200 低分场", function (o) { return o.bad; }, f0, -1],
-    ["下限（第 20 百分位）", function (o) { return o.p20; }, f0, 1], ["上限（第 80 百分位）", function (o) { return o.p80; }, f0, 1],
+    ["低分参考（第 20 百分位）", function (o) { return o.p20; }, f0, 1], ["高分参考（第 80 百分位）", function (o) { return o.p80; }, f0, 1],
     ["胜局均分", function (o) { return o.wSc; }, f0, 1], ["败局均分", function (o) { return o.lSc; }, f0, 1], ["胜负差（胜局 − 败局）", function (o) { return o.gap; }, f0, 0],
     ["计分板 · 每回合"],
     ["击杀", function (o) { return o.kpr; }, f2, 1], ["死亡（越低越好）", function (o) { return o.dpr; }, f2, -1], ["助攻", function (o) { return o.apr; }, f2, 1], ["K/D", function (o) { return o.kd; }, f2, 1],
@@ -811,13 +827,16 @@
   }
   function renderTable() {
     var A = active.map(function (p) { return agg(windowed(p.id)); });
-    $("tableSub").textContent = "统计范围：每人" + winLabel()+"，荣誉仅统计可见项；无记录为 —，可见项未出现记 0。";
+    $("tableSub").textContent = "每人按自己的出场计算："+winLabel()+"。荣誉只数看得见的。没记录显示横线，记录里没出现记 0。";
     var head = '<thead><tr><th class="rowh">指标</th>' + active.map(th).join("") + "</tr></thead>";
+    var groupLabel="";
     var body = ROWS.map(function (r) {
-      if (r.length === 1) return '<tr class="grp"><th colspan="' + (active.length + 1) + '">' + r[0] + "</th></tr>";
+      if(r.length===1)groupLabel=r[0];
+      const extra=groupLabel==="胜负手"||/标准差|百分位|中位数/.test(r[0]);
+      if (r.length === 1) return '<tr class="grp'+(extra?' extra-data':'')+'"><th colspan="' + (active.length + 1) + '">' + r[0] + "</th></tr>";
       var vals = A.map(function (o) { return r[1](o); });
       var best = bestOf(vals, r[3]);
-      return '<tr><th class="rowh">' + esc(r[0]) + "</th>" + vals.map(function (v) {
+      return '<tr'+(extra?' class="extra-data"':'')+'><th class="rowh">' + esc(r[0]) + "</th>" + vals.map(function (v) {
         return '<td class="num' + (best != null && v === best ? " best" : "") + '">' + (r[2] ? r[2](v) : esc(v)) + "</td>";
       }).join("") + "</tr>";
     }).join("");
@@ -875,7 +894,7 @@
     $("dumbbell").innerHTML = t.join("");
     // 胜负手
     var I = active.map(function (p) { return { p: p, a: agg(windowed(p.id)) }; }).sort(function (x, y) { return (isNum(y.a.corr) ? y.a.corr : -9) - (isNum(x.a.corr) ? x.a.corr : -9); });
-    $("impactTable").innerHTML = '<thead><tr><th class="rowh">选手</th><th>场次</th><th>中位数</th><th>下限 P20</th><th>上限 P80</th><th>≥中位数时胜率</th><th>&lt;中位数时胜率</th><th>胜率差</th><th>与净胜回合率相关</th></tr></thead><tbody>' +
+    $("impactTable").innerHTML = '<thead><tr><th class="rowh">选手</th><th>场次</th><th>中位数</th><th>低分参考 P20</th><th>高分参考 P80</th><th>≥中位数时胜率</th><th>&lt;中位数时胜率</th><th>胜率差</th><th>与净胜回合率相关</th></tr></thead><tbody>' +
       I.map(function (o) {
         var a = o.a, dd = isNum(a.wrHi) && isNum(a.wrLo) ? a.wrHi - a.wrLo : null, r = a.corr;
         var bar = isNum(r) ? '<span style="display:inline-block;width:60px;height:6px;border-radius:3px;background:var(--surface-3);vertical-align:middle;margin-right:6px;position:relative;overflow:hidden"><i style="position:absolute;top:0;bottom:0;' + (r >= 0 ? "left:50%;width:" + (r * 50) + "%" : "right:50%;width:" + (-r * 50) + "%") + ';background:' + color(o.p) + '"></i></span>' : "";
@@ -936,11 +955,11 @@
       m: [["表现分", "sc", f0, 1], ["助攻/回合", "apr", f2, 1], ["下包/回合", "plpr", f3, 1], ["击杀/回合", "kpr", f2, 1], ["死亡/回合", "dpr", f2, -1], ["首杀/回合", "fkpr", f3, 1]] },
     "控场": { hint: "控场看存活与协同：活得久才能持续放烟，助攻和下包体现团队贡献。",
       m: [["表现分", "sc", f0, 1], ["助攻/回合", "apr", f2, 1], ["死亡/回合", "dpr", f2, -1], ["下包/回合", "plpr", f3, 1], ["击杀/回合", "kpr", f2, 1], ["补枪/回合", "trpr", f3, 1]] },
-    "哨卫": { hint: "哨卫看守点与收尾：死亡少、拆包多、能补枪。残局次数见个人体检的表现页数据。",
+    "哨卫": { hint: "哨卫先看能不能拖到队友回防。拆包和补枪只记次数，残局荣誉见五人数据总表。",
       m: [["表现分", "sc", f0, 1], ["死亡/回合", "dpr", f2, -1], ["拆包/回合", "dfpr", f3, 1], ["补枪/回合", "trpr", f3, 1], ["击杀/回合", "kpr", f2, 1], ["助攻/回合", "apr", f2, 1]] }
   };
   function renderBench() {
-    $("roleTabs").innerHTML = ROLES.map(function (r) { return '<button type="button" role="tab" data-role="' + r + '" aria-selected="' + (r === state.role) + '" style="--c:' + rcolor(r) + '">' + r + "</button>"; }).join("");
+    $("roleTabs").innerHTML = ROLES.map(function (r) { return '<button type="button" data-role="' + r + '" aria-pressed="' + (r === state.role) + '" style="--c:' + rcolor(r) + '">' + r + "</button>"; }).join("");
     var cfg = BENCH[state.role], b = BASE[state.role];
     $("roleHint").textContent = cfg.hint;
     var rows = active.map(function (p) {
@@ -964,7 +983,7 @@
     var tw = teamWin();
     var W = cw("openChart"), lw = 40, pw = W - lw - 16, rows = ["W", "D", "L"], names = { W: "胜", D: "平", L: "负" }, rh = 46, H = rows.length * rh + 30;
     var X = function (v) { return lw + v * pw; };
-    var s = ['<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="开局胜率与比赛结果">'];
+    var s = ['<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="首杀占比与比赛结果">'];
     [0, 0.25, 0.5, 0.75, 1].forEach(function (v) {
       s.push('<line x1="' + X(v) + '" x2="' + X(v) + '" y1="0" y2="' + (H - 22) + '" stroke="' + (v === 0.5 ? "var(--axis)" : "var(--grid)") + '"' + (v === 0.5 ? ' stroke-dasharray="4 4"' : "") + "/>");
       s.push('<text x="' + X(v) + '" y="' + (H - 6) + '" text-anchor="middle">' + Math.round(v * 100) + "%</text>");
@@ -985,11 +1004,11 @@
     });
     s.push("</svg>");
     $("openChart").innerHTML = s.join("");
-    var bins = [[0.55, 1.01, "≥55%"], [0.45, 0.55, "45%–55%"], [0, 0.45, "<45%"]];
+    var bins = [[0.55, 1.01, "≥55%"], [0.45, 0.55, "45% 至不足 55%"], [0, 0.45, "<45%"]];
     $("openSummary").innerHTML = bins.map(function (b) {
       var ms = tw.filter(function (m) { return m.fkShare >= b[0] && m.fkShare < b[1] && m.res !== "D"; });
       var w = ms.filter(function (m) { return m.res === "W"; }).length;
-      return "开局胜率 " + b[2] + "：<b>" + w + " / " + ms.length + "</b> 胜" + (ms.length ? "（" + pct(w / ms.length) + "）" : "");
+      return "首杀占比 " + b[2] + "：<b>" + w + " / " + ms.length + "</b> 胜" + (ms.length ? "（" + pct(w / ms.length) + "）" : "");
     }).join(" · ");
     // 个人首杀
     var A = active.map(function (p) { return { p: p, a: agg(windowed(p.id)) }; });
@@ -1005,8 +1024,11 @@
     });
     t.push("</svg>");
     $("fkChart").innerHTML = t.join("");
+    const losses = tw.filter(m=>m.U.fk>m.E.fk&&m.res==="L").reverse();
+    $("openExamples").innerHTML=losses.length?losses.map(m=>
+      `<a href="../index.html?match=${m.sourceIndex}#matches"><b>${esc(short(m.date))}　${esc(m.map)}</b><span>首杀 ${m.U.fk}:${m.E.fk}　比分 ${m.us}:${m.them} ↗</span></a>`).join(""):'所选比赛里，没有首杀更多却输掉的场次。';
     var valid=tw.filter(m=>m.U.fk+m.E.fk===m.R), fks=sum(valid.map(m=>m.U.fk)), lo=sum(valid.map(m=>Math.max(0,m.U.fk+m.us-m.R))), hi=sum(valid.map(m=>Math.min(m.U.fk,m.us)));
-    $("fkBounds").innerHTML="<b>首杀转化的可行范围</b> · "+(fks?(100*lo/fks).toFixed(1)+"%–"+(100*hi/fks).toFixed(1)+"%":"—")+"。假设每回合恰一次首杀，"+valid.length+" 场我方 "+fks+" 次首杀中，至少赢 "+lo+" 回合，至多赢 "+hi+" 回合。下方回归系数是原版模型，不是逐回合观测。";
+    $("fkBounds").innerHTML="<b>首杀转化的可行范围</b> · "+(fks?(100*lo/fks).toFixed(1)+"%–"+(100*hi/fks).toFixed(1)+"%":"—")+"。假设每回合恰一次首杀，"+valid.length+" 场我方 "+fks+" 次首杀中，至少赢 "+lo+" 回合，至多赢 "+hi+" 回合。下方回归系数来自整场估算，不是逐回合观测。";
     $("openSummary").insertAdjacentHTML("beforeend","<br>上述分档胜率排除平局，图中仍显示平局。");
     // 首杀转化（回归估算）
     var s11 = 0, s12 = 0, s22 = 0, t1 = 0, t2 = 0;
@@ -1016,9 +1038,9 @@
     var pa = (t1 * s22 - t2 * s12) / det, pb = (s11 * t2 - s12 * t1) / det;
     var ta = teamAgg(tw), per10 = 0.1 * (ta.R / ta.n) * (pa - pb);
     var bar = function (v, c, label) { return '<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>' + label + '</span><b class="num">' + pct(v) + '</b></div><div class="bar" style="height:10px;--c:' + c + '"><i style="width:' + Math.max(0, Math.min(1, v)) * 100 + '%"></i></div></div>'; };
-    $("fkConv").innerHTML = '<div class="grid2"><div>' + bar(pa, "var(--good)", "我方首杀项 · 原版回归系数") + bar(pb, "var(--bad)", "对方首杀项 · 原版回归系数") + "</div>" +
-      '<div class="sub"><p>统计范围 ' + tw.length + " 场、" + ta.R + " 回合：我方开局胜率 <b>" + pct(ta.fkRate) + "</b>，回合胜率 " + pct(ta.us / ta.R) + "。</p>" +
-      "<p>按原模型，首杀占比高 10 个百分点时，场均拟合胜回合变化 <b>"+signed1(per10)+"</b>（场均 "+f1(ta.R/ta.n)+" 回合）。这不是改变打法的因果收益，系数也不保证落在 0–100% 内。</p></div></div>";
+    $("fkConv").innerHTML = '<div class="grid2"><div>' + bar(pa, "var(--good)", "我方首杀项 · 回归系数") + bar(pb, "var(--bad)", "对方首杀项 · 回归系数") + "</div>" +
+      '<div class="sub"><p>统计范围 ' + tw.length + " 场、" + ta.R + " 回合：我方首杀占比 <b>" + pct(ta.fkRate) + "</b>，回合胜率 " + pct(ta.us / ta.R) + "。</p>" +
+      "<p>按整场模型，首杀占比高 10 个百分点时，场均拟合胜回合变化 <b>"+signed1(per10)+"</b>（场均 "+f1(ta.R/ta.n)+" 回合）。这不是改变打法的因果收益，系数也不保证落在 0–100% 内。</p></div></div>";
   }
 
   // ---------------- 08 回合胜负因素 ----------------
@@ -1057,14 +1079,17 @@
   }
   function renderDrivers() {
     var tw = teamWin(), ta = teamAgg(tw);
+    $("tradeCall").textContent="整场合计，补枪我方 "+ta.U.tr+" 次，对方 "+ta.E.tr+" 次。看不到有几次能补却没补。";
+    $("holdCall").textContent="我方下包 "+ta.U.pl+" 次，对手拆掉 "+ta.E.df+" 次。";
+    $("retakeCall").textContent="对手下包 "+ta.E.pl+" 次，我们拆掉 "+ta.U.df+" 次。";
     var imputed=tw.filter(m=>!m.atkSure),shortGames=tw.filter(m=>m.R<=12);
-    $("roundAssumptions").innerHTML="<b>原版指标与可观察量分开看。</b> "+imputed.length+" / "+tw.length+" 场攻守分母按总回合各半估计（其中 "+shortGames.length+" 场总回合不超过 12），其余依据赛制或下包次数推断，均非直接观测。回防 = 拆除 ÷ 对手下包；守包 = 1 − 对手拆除 ÷ 我方下包。补枪率 = 补枪数 ÷ 己方死亡数，不是补枪机会成功率。<br>无需攻守分母：每百回合下包，我方 "+f1(ta.U.pl*100/ta.R)+" / 对方 "+f1(ta.E.pl*100/ta.R)+"；拆包，我方 "+f1(ta.U.df*100/ta.R)+" / 对方 "+f1(ta.E.df*100/ta.R)+"。";
+    $("roundAssumptions").innerHTML="<b>哪些是估算？</b> "+imputed.length+" / "+tw.length+" 场攻守分母按总回合各半估计（其中 "+shortGames.length+" 场总回合不超过 12），其余依据赛制或下包次数推断，均非直接观测。回防 = 拆除 ÷ 对手下包；守包 = 1 − 对手拆除 ÷ 我方下包。补枪率 = 补枪数 ÷ 己方死亡数，不是补枪机会成功率。<br>无需攻守分母：每百回合下包，我方 "+f1(ta.U.pl*100/ta.R)+" / 对方 "+f1(ta.E.pl*100/ta.R)+"；拆包，我方 "+f1(ta.U.df*100/ta.R)+" / 对方 "+f1(ta.E.df*100/ta.R)+"。";
     var k = [
-      ["我方下包率", ta.plRate, "进攻回合里下包 · 对手 " + pct(ta.eplRate)],
-      ["对方下包率", ta.eplRate, "防守回合被下包 · 越低越好"],
-      ["回防成功率", ta.retake, "对方下包后拆掉 · 对手 " + pct(ta.eRetake)],
-      ["守包成功率", ta.hold, "我方下包后没被拆 · 对手 " + pct(isNum(ta.retake) ? 1 - ta.retake : null)],
-      ["我方补枪率", ta.trade, "对手 " + pct(ta.eTrade)],
+      ["我方下包率（估）", ta.plRate, "进攻回合里下包 · 对手 " + pct(ta.eplRate)],
+      ["对方下包率（估）", ta.eplRate, "防守回合被下包 · 越低越好"],
+      ["对方下包后拆掉", ta.retake, "对方下包后拆掉 · 对手 " + pct(ta.eRetake)],
+      ["我方下包后未被拆", ta.hold, "我方下包后没被拆 · 对手 " + pct(isNum(ta.retake) ? 1 - ta.retake : null)],
+      ["我方补枪 ÷ 阵亡", ta.trade, "对手 " + pct(ta.eTrade)],
       ["助攻 / 击杀", ta.apk, "对手 " + f2(ta.E.K ? ta.E.A / ta.E.K : null) + " · 不直接衡量道具效果"]
     ];
     $("drvKpis").innerHTML = k.map(function (x, i) {
@@ -1103,7 +1128,7 @@
       if (isNum(v) && isNum(ref)) { var d = (v - ref) * dir; cls = d >= 0.12 ? ' style="background:var(--good-bg);color:var(--good);font-weight:700"' : d <= -0.12 ? ' style="background:var(--bad-bg);color:var(--bad);font-weight:700"' : ""; }
       return "<td class=\"num\"" + cls + ">" + pct(v) + "</td>";
     };
-    $("mapExec").innerHTML = '<thead><tr><th class="rowh">地图</th><th>场次</th><th>胜负</th><th>回合</th><th>开局胜率</th><th>我方下包率</th><th>对方下包率</th><th>回防成功</th><th>守包成功</th><th>补枪率 我</th><th>补枪率 敌</th></tr></thead><tbody>' +
+    $("mapExec").innerHTML = '<thead><tr><th class="rowh">地图</th><th>场次</th><th>胜负</th><th>回合</th><th>首杀占比</th><th>我方下包率（估）</th><th>对方下包率（估）</th><th>对方下包后拆掉</th><th>我方下包后未被拆</th><th>我方补枪/阵亡</th><th>对方补枪/阵亡</th></tr></thead><tbody>' +
       arr.map(function (mp) {
         var a = teamAgg(maps[mp]);
         return '<tr><th class="rowh">' + esc(mp) + '<div class="tiny">' + esc((MAPINFO[mp] || "").split(" · ")[0]) + '</div></th><td class="num">' + a.n + "</td><td>" + a.w + "胜" + (a.d ? a.d + "平" : "") + a.l + "负</td>" +
@@ -1119,7 +1144,7 @@
     return '<td class="num" style="background:color-mix(in srgb,' + c + " " + pctv + '%,transparent)"' + tipAttr(tip) + "><b>" + (v > 0 ? "+" : "") + v.toFixed(1) + "</b></td>";
   }
   function renderArrows() {
-    var head = '<thead><tr><th class="rowh">选手</th>' + ARROW_KEYS.map(function (k) { return "<th>" + k + "</th>"; }).join("") + "<th>样本</th></tr></thead>";
+    var head = '<thead><tr><th class="rowh">选手</th>' + ARROW_KEYS.map(function (k) { return "<th>" + k + "</th>"; }).join("") + "<th>场次</th></tr></thead>";
     $("arrowTable").innerHTML = head + "<tbody>" + active.map(function (p) {
       var a = agg(windowed(p.id));
       return '<tr><th class="rowh">' + playerTag(p) + "</th>" + ARROW_KEYS.map(function (k, j) { return arrowCell(a.arr[j], a.arrCnt[j], p.id + " · " + k); }).join("") + '<td class="num tiny">' + a.arN + " 场</td></tr>";
@@ -1129,7 +1154,7 @@
   // ---------------- 10 分段环境 ----------------
   function renderMeta() {
     var tw = teamWin();
-    $("metaSub").textContent = "统计范围：" + winLabel() + "（" + tw.length + " 场 · " + tw.length * 10 + " 个英雄位）。只代表你们最近遇到的对手和路人";
+    $("metaSub").textContent = winLabel() + "，共 " + tw.length + " 场。只看这批比赛，不是全服英雄强度榜。";
     var H = {};
     tw.forEach(function (m) {
       var seen = {}, top = m.sb.filter(function (r) { return r.team === "敌"; }).sort(function (a, b) { return b.sc - a.sc; })[0];
@@ -1145,7 +1170,7 @@
     $("metaHeroes").innerHTML = '<thead><tr><th class="rowh">英雄</th><th>出场率</th><th>次数</th><th>均分</th><th>对面用</th><th>我方败率</th><th>对面MVP</th><th>五人用</th></tr></thead><tbody>' +
       arr.map(function (o) {
         var avg = mean(o.sc), ms = o.ms / tw.length;
-        return '<tr><th class="rowh">' + roleTag(ROLE[o.hero] || "未知", o.hero) + '</th><td class="num"><span style="display:inline-block;width:46px;height:6px;border-radius:3px;background:var(--surface-3);vertical-align:middle;margin-right:6px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(ms * 100) + '%;background:' + rcolor(ROLE[o.hero] || "未知") + '"></i></span>' + pct(ms) + '</td><td class="num">' + o.n + '</td><td class="num ' + heatByScore(avg) + '">' + f0(avg) + '</td><td class="num">' + o.en + '</td><td class="num">' + (o.en >= 3 ? pct(o.enL / o.en) : '<span class="muted">样本少</span>') + '</td><td class="num">' + (o.top || '<span class="muted">·</span>') + '</td><td class="num">' + (o.ours || '<span class="muted">·</span>') + "</td></tr>";
+        return '<tr><th class="rowh">' + roleTag(ROLE[o.hero] || "未知", o.hero) + '</th><td class="num"><span style="display:inline-block;width:46px;height:6px;border-radius:3px;background:var(--surface-3);vertical-align:middle;margin-right:6px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(ms * 100) + '%;background:' + rcolor(ROLE[o.hero] || "未知") + '"></i></span>' + pct(ms) + '</td><td class="num">' + o.n + '</td><td class="num ' + heatByScore(avg) + '">' + f0(avg) + '</td><td class="num">' + o.en + '</td><td class="num">' + (o.en >= 3 ? pct(o.enL / o.en) : '<span class="muted">场次少</span>') + '</td><td class="num">' + (o.top || '<span class="muted">·</span>') + '</td><td class="num">' + (o.ours || '<span class="muted">·</span>') + "</td></tr>";
       }).join("") + "</tbody>";
     // 对面 MVP
     var tops = arr.filter(function (o) { return o.top; }).sort(function (a, b) { return b.top - a.top; });
@@ -1178,7 +1203,7 @@
 
   // ---------------- 16 行动计划 ----------------
   var TEAM_METRIC = {
-    "胜率": [function (a) { return a.winRate; }, pct], "开局胜率": [function (a) { return a.fkRate; }, pct], "我方下包率": [function (a) { return a.plRate; }, pct],
+    "胜率": [function (a) { return a.winRate; }, pct], "首杀占比": [function (a) { return a.fkRate; }, pct], "我方下包率": [function (a) { return a.plRate; }, pct],
     "对方下包率": [function (a) { return a.eplRate; }, pct], "回防成功率": [function (a) { return a.retake; }, pct], "守包成功率": [function (a) { return a.hold; }, pct],
     "补枪率": [function (a) { return a.trade; }, pct], "补枪率差": [function (a) { return a.tradeDiff; }, ppDiff],
     "全队K/D": [function (a) { return a.kd; }, f2],
@@ -1194,11 +1219,11 @@
       var M = TEAM_METRIC[gl.指标], cur = M ? M[0](ta) : null, fmt = M ? M[1] : f2;
       var unknown = !isNum(cur), ok = !unknown && (gl.方向 === "<=" ? cur <= gl.值 : cur >= gl.值);
       var prog = unknown ? 0 : gl.方向 === "<=" ? Math.min(1, gl.值 / Math.max(cur, 1e-9)) : Math.min(1, Math.max(0, cur) / (gl.值 || 1));
-      return '<div class="goal" style="--c:var(--s1)"><b>' + esc(gl.指标) + " " + (gl.方向 === "<=" ? "≤" : "≥") + " " + esc(fmt(gl.值)) + "</b>" + (gl.说明 ? '<span class="tiny">' + esc(gl.说明) + "</span>" : "") +
-        '<span class="sub">当前 ' + (unknown ? (M ? "暂无数据" : "指标名写错了") : fmt(cur)) + "</span>" +
+      return '<div class="goal" style="--c:var(--s1)"><b>' + esc(drillLabel(gl.指标)) + " " + (gl.方向 === "<=" ? "≤" : "≥") + " " + esc(fmt(gl.值)) + "</b>" + (gl.说明 ? '<span class="tiny">' + esc(gl.说明) + "</span>" : "") +
+        '<span class="sub">当前 ' + (unknown ? (M ? "暂无数据" : "暂未记录") : fmt(cur)) + "</span>" +
         '<span class="st ' + (unknown ? "unk" : ok ? "ok" : "no") + '">' + (unknown ? "？" : ok ? "✓ 已达标" : "✗ 未达标") + "</span>" +
         '<div class="bar"><i style="width:' + Math.round(prog * 100) + '%"></i></div></div>';
-    }).join("") || '<p class="muted">暂无（在 notes.js 的 行动计划 → 团队目标 里填写）</p>';
+    }).join("") || '<p class="muted">暂无目标</p>';
   }
 
   // ---------------- 11 阵容 ----------------
@@ -1314,10 +1339,10 @@
     $("hit").addEventListener("pointerleave", function (ev) { if (ev.pointerType === "mouse") hideTip(); });
   }
 
-  // ---------------- 10 个人体检 ----------------
+  // ---------------- 10 队员训练 ----------------
   function tabs(elId, cur, attr) {
     $(elId).innerHTML = active.map(function (p) {
-      return '<button type="button" role="tab" ' + attr + '="' + esc(p.id) + '" aria-selected="' + (p.id === cur) + '" style="' + cstyle(p) + '"><span class="dot"></span>' + esc(p.id) + "</button>";
+      return '<button type="button" ' + attr + '="' + esc(p.id) + '" aria-pressed="' + (p.id === cur) + '" style="' + cstyle(p) + '"><span class="dot"></span>' + esc(p.id) + "</button>";
     }).join("");
   }
   function list(arr) { return arr && arr.length ? "<ul>" + arr.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" : '<p class="muted">暂无</p>'; }
@@ -1361,12 +1386,12 @@
     if (!state.tab) { $("playerPanel").innerHTML = '<p class="muted">暂无数据</p>'; return; }
     tabs("playerTabs", state.tab, "data-tab");
     var p = byId[state.tab], g = windowed(p.id), a = agg(g);
-    $("playerSub").textContent = "数据统计范围：" + winLabel() + "（" + a.n + " 场）· 雷达图为数据对比，不是主观打分。"+pingNote(g.map(x=>x.m))+"；不同地图、位置和延迟阶段不作直接因果比较。";
+    $("playerSub").textContent = winLabel() + "，出场 " + a.n + " 次。雷达图看当前比赛，建议按全部出场写。"+pingNote(g.map(x=>x.m))+"。";
     var KS = [
       ["表现分", function (o) { return o.sc; }, f0, 1], ["全场名次", function (o) { return o.lobby; }, f1, -1], ["K/D", function (o) { return o.kd; }, f2, 1],
       ["首杀/回合", function (o) { return o.fkpr; }, f3, 1], ["死亡/回合", function (o) { return o.dpr; }, f2, -1], ["助攻/回合", function (o) { return o.apr; }, f2, 1],
       ["补枪/回合", function (o) { return o.trpr; }, f3, 1], ["伤害（表现页）", function (o) { return o.adr; }, f0, 1],
-      ["伤害/击杀", function (o) { return o.dpk; }, f0, -1], ["下限 P20", function (o) { return o.p20; }, f0, 1],
+      ["伤害/击杀", function (o) { return o.dpk; }, f0, -1], ["低分场参考", function (o) { return o.p20; }, f0, 1],
       ["技能/回合", function (o) { return o.util; }, f2, 1], ["地图评分累计", function (o) { return o.ratingDelta; }, sgn, 1]
     ];
     var kv = KS.map(function (k) { return '<div><div class="k">' + k[0] + '</div><div class="v num">' + k[2](k[1](a)) + '</div><div class="r">' + teamRank(k[1], k[3], p.id) + "</div></div>"; }).join("");
@@ -1374,11 +1399,11 @@
       var M = METRIC[gl.指标], cur = M ? M[0](a) : null, fmt = M ? M[1] : f2;
       var unknown = !isNum(cur), ok = !unknown && (gl.方向 === "<=" ? cur <= gl.值 : cur >= gl.值);
       var prog = unknown ? 0 : gl.方向 === "<=" ? Math.min(1, gl.值 / Math.max(cur, 1e-9)) : Math.min(1, cur / (gl.值 || 1));
-      return '<div class="goal" style="' + cstyle(p) + '"><b>' + esc(gl.指标) + " " + (gl.方向 === "<=" ? "≤" : "≥") + " " + esc(fmt(gl.值)) + "</b>" +
-        '<span class="sub">当前 ' + (unknown ? (M ? "暂无数据" : "指标名写错了") : fmt(cur)) + "</span>" +
+      return '<div class="goal" style="' + cstyle(p) + '"><b>' + esc(drillLabel(gl.指标)) + " " + (gl.方向 === "<=" ? "≤" : "≥") + " " + esc(fmt(gl.值)) + "</b>" +
+        '<span class="sub">当前 ' + (unknown ? (M ? "暂无数据" : "暂未记录") : fmt(cur)) + "</span>" +
         '<span class="st ' + (unknown ? "unk" : ok ? "ok" : "no") + '">' + (unknown ? "？" : ok ? "✓ 已达标" : "✗ 未达标") + "</span>" +
         '<div class="bar"><i style="width:' + Math.round(prog * 100) + '%"></i></div></div>';
-    }).join("") || '<p class="muted">暂无目标（在 notes.js 里填写）</p>';
+    }).join("") || '<p class="muted">暂无目标</p>';
     var recent = clip(g,8,x=>x.m.date).reverse().map(function (x) {
       return '<span class="chip ' + x.m.res + '" style="min-width:44px"' + tipAttr(esc(x.m.date) + " · " + esc(x.m.map) + "<br>" + resWord(x.m) + " " + x.m.us + ":" + x.m.them + " · " + esc(x.r.hero) + "<br>K/D/A " + x.r.K + "/" + x.r.D + "/" + x.r.A + " · 全场第 " + x.r.lobby) + '><span class="num">' + x.r.sc + "</span></span>";
     }).join("");
@@ -1387,24 +1412,24 @@
         '<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
           (p.known && p.名次 < 99 ? '<span class="badge">第 ' + p.名次 + " 名</span>" : "") + (p.档位 ? '<span class="badge">' + esc(p.档位) + "</span>" : "") +
           (isNum(p.评分) ? '<span class="badge">参考评分 ' + p.评分.toFixed(2) + " / 10</span>" : "") + roleTag(a.mainRole, "主位置 " + a.mainRole + " · " + a.mainHero) + "</div>" +
-          '<div class="pp-name" style="margin:10px 0 4px">' + esc(p.id) + '</div><div class="sub">' + esc(p.定位 || "") + "</div>" +
+          '<div class="pp-name" style="margin:10px 0 4px">' + esc(p.id) + '</div><div class="sub">' + esc((p.游戏名?p.游戏名+" · ":"")+(p.定位 || "")) + "</div>" +
           '<div class="quote">' + esc(p.一句话 || "") + "</div>" +
-          '<div class="kv">' + kv + "</div>" +
+          '<div class="kv">' + kv + "</div>" + fold("怎么算 · 低分场与伤害","<p>低分场参考取表现分第 20 百分位。伤害和击败来自表现页，击败为游戏调整后的数值；相除不是补伤害成功率。</p>") +
           '<div class="tiny" style="margin-top:12px">近期表现分（目标 8 场，按日期倒序，同日无序）</div><div class="form">' + recent + "</div>" +
         "</div>" +
         '<div class="card"><h3>数据雷达 <span class="tiny">和全场所有玩家的平均值比（×1.00 = 平均）</span></h3>' + radar(a, color(p)) + "</div>" +
       "</div>" +
       '<div class="grid2" style="margin-top:14px">' +
-        '<div class="card listbox plus"><h3>优点</h3>' + list(p.优点) + "</div>" +
-        '<div class="card listbox minus"><h3>问题</h3>' + list(p.问题) + "</div>" +
+        '<div class="card listbox plus"><h3>值得保持</h3><p>' + esc(p.亮点||"") + "</p>" + fold("看证据 · 对位、分项和名次",list(p.优点)) + "</div>" +
+        '<div class="card listbox minus"><h3>回放先看这里</h3><p>' + esc(p.复盘||"") + "</p>" + fold("看证据 · 英雄、地图和低分场",list(p.问题)) + "</div>" +
       "</div>" +
       '<div class="grid2" style="margin-top:14px">' +
         '<div class="card"><h3>游戏怎么评价你 <span class="tiny">表现页分项箭头平均（' + a.arN + " 场），右 = 加分，左 = 扣分</span></h3>" + arrowBars(a, color(p)) + "</div>" +
         '<div class="card"><h3>位置细分 <span class="tiny">打每个位置时 vs 全场同位置基准</span></h3>' + roleSplit(g) + "</div>" +
       "</div>" +
       '<div class="grid2" style="margin-top:14px">' +
-        '<div class="card listbox todo"><h3>体检结论</h3><p>' + esc(p.结论 || "暂无") + "</p><h3 style=\"margin-top:12px\">提升方案</h3>" + list(p.方案) + "</div>" +
-        '<div class="card"><h3>目标追踪 <span class="tiny">按当前统计范围自动判断</span></h3>' + goals + "</div>" +
+        '<div class="card listbox todo"><h3>常用位置</h3><p>' + esc(p.结论 || "暂无") + "</p><h3 style=\"margin-top:12px\">下一把试试</h3>" + list(p.方案) + "</div>" +
+        '<div class="card"><h3>个人训练目标</h3><p class="sub">按所选比赛更新。这里只看练习进度，不是段位要求。</p>' + goals + "</div>" +
       "</div>" +
       ((p.打法 && p.打法.length) || (p.训练 && p.训练.length) ? '<div class="grid2" style="margin-top:14px">' +
         '<div class="card listbox todo"><h3>英雄与打法要点 <span class="tiny">结合本批英雄与地图</span></h3>' + list(p.打法) + "</div>" +
@@ -1437,6 +1462,11 @@
   }
 
   // ---------------- 11 地图池 ----------------
+  function playLinks(mp) {
+    if(!document.querySelector("[data-playbook]"))return "";
+    const route="../playbook/index.html?map="+encodeURIComponent(mp)+"&amp;side=";
+    return '<div class="play-sides"><a href="'+route+'atk">进攻 ↗</a><a href="'+route+'def">防守 ↗</a></div>';
+  }
   function renderMaps() {
     var tw = teamWin(), allMaps = {};
     matches.forEach(function (m) { allMaps[m.map] = (allMaps[m.map] || 0) + 1; });
@@ -1446,7 +1476,7 @@
       var tm = tw.filter(function (m) { return m.map === mp; });
       var w = tm.filter(function (m) { return m.res === "W"; }).length, l = tm.filter(function (m) { return m.res === "L"; }).length;
       var ta = teamAgg(tm);
-      return '<tr><th class="rowh">' + esc(mp) + '<div class="tiny">' + esc(MAPINFO[mp] || "") + "</div></th><td>" + (tm.length ? w + "胜 " + (tm.length>w+l?(tm.length-w-l)+"平 ":"") + l + "负<div class=\"tiny\">" + ta.us + ":" + ta.them + " · 开局 " + pct(ta.fkRate) + "</div>" : '<span class="muted">—</span>') + "</td>" + active.map(function (p) {
+      return '<tr><th class="rowh">' + esc(mp) + '<div class="tiny">' + esc(MAPINFO[mp] || "") + "</div>"+playLinks(mp)+"</th><td>" + (tm.length ? w + "胜 " + (tm.length>w+l?(tm.length-w-l)+"平 ":"") + l + "负<div class=\"tiny\">" + ta.us + ":" + ta.them + " · 首杀占比 " + pct(ta.fkRate) + "</div>" : '<span class="muted">—</span>') + "</td>" + active.map(function (p) {
         var all = gamesOf(p.id).filter(function (x) { return x.m.map === mp; });
         var rated = all.filter(function (x) { return x.p && isNum(x.p.地图评分); });
         var lastDay=rated.length?rated[rated.length-1].m.date:null;
@@ -1469,10 +1499,10 @@
 
   // ---------------- 12 团队问题 ----------------
   function renderIssues() {
-    $("issueSub").textContent = "教练评语 · 更新于 " + (NOTES.评语更新 || "—");
+    $("issueSub").textContent = "这 "+matches.length+" 场能看出什么？每个问题都能展开看依据。";
     var items = NOTES.团队问题 || [];
     $("teamIssues").innerHTML = items.length ? items.map(function (it, i) {
-      return '<div class="issue"><b><span class="num muted" style="margin-right:8px">' + String(i + 1).padStart(2, "0") + "</span>" + esc(it.标题) + '</b><span class="sub">' + esc(it.内容) + "</span></div>";
+      return '<div class="issue"><b><span class="num muted" style="margin-right:8px">' + String(i + 1).padStart(2, "0") + "</span>" + esc(it.标题) + '</b><span class="sub">' + esc(it.内容) + "</span>" + (it.证据?fold("看证据", "<p>"+esc(it.证据)+"</p>"):"")+"</div>";
     }).join("") : '<p class="muted">暂无</p>';
   }
 
@@ -1491,10 +1521,10 @@
           '<td class="left" style="letter-spacing:-0.5px">' + (Array.isArray(s.贡献) ? s.贡献.map(function (v, j) { return '<span title="' + ARROW_KEYS[j] + '" style="color:' + (v > 0 ? "var(--good)" : v < 0 ? "var(--bad)" : "var(--muted)") + ';font-weight:700;margin-right:3px">' + (v === 2 ? "⇈" : v === 1 ? "↑" : v === 0 ? "–" : v === -1 ? "↓" : "⇊") + "</span>"; }).join("") : '<span class="muted">—</span>') + "</td></tr>";
       }).join("");
       var ta = teamAgg([m]);
-      var exec = "下包 我 " + m.U.pl + " / 敌 " + m.E.pl + " · 拆包 我 " + m.U.df + " / 敌 " + m.E.df + " · 补枪率 我 " + pct(ta.trade) + " / 敌 " + pct(ta.eTrade) + " · 首杀 " + m.U.fk + " : " + m.E.fk + (m.time && m.R ? " · 平均每回合 " + (function () { var t = m.time.split(":"); return Math.round((+t[0] * 60 + +t[1]) / m.R); })() + " 秒" : "");
+      var exec = "下包 我 " + m.U.pl + " / 敌 " + m.E.pl + " · 拆包 我 " + m.U.df + " / 敌 " + m.E.df + " · 补枪/阵亡 我 " + pct(ta.trade) + " / 敌 " + pct(ta.eTrade) + " · 首杀 " + m.U.fk + " : " + m.E.fk + (m.time && m.R ? " · 平均每回合 " + (function () { var t = m.time.split(":"); return Math.round((+t[0] * 60 + +t[1]) / m.R); })() + " 秒" : "");
       return '<details class="mcard ' + m.res + '"' + (state.expanded ? " open" : "") + "><summary>" +
         '<span class="sc num ' + "res-" + m.res + '">' + m.us + ":" + m.them + "</span>" +
-        '<span class="mi"><b>' + esc(m.map) + "</b> · " + esc(m.date) + (m.time ? " · " + esc(m.time) : "") + (m.dayIdx?" · 第 "+m.dayIdx+" 把":"")+(m.highPing?" · <span class=ping-mark>bsq 高延迟</span>":"")+"<br>开局胜率 " + pct(m.fkShare) + " · " + (m.stack >= 5 ? "五人齐排" : m.stack + " 人 + 路人") + "</span>" +
+        '<span class="mi"><b>' + esc(m.map) + "</b> · " + esc(m.date) + (m.time ? " · " + esc(m.time) : "") + (m.dayIdx?" · 第 "+m.dayIdx+" 把":"")+(m.highPing?" · <span class=ping-mark>bsq 高延迟</span>":"")+"<br>首杀占比 " + pct(m.fkShare) + " · " + (m.stack >= 5 ? "五人齐" : "队里 " + m.stack + " 人在场") + "</span>" +
         '<span class="ours">' + ours + "</span></summary>" +
         '<div class="body"><div class="tiny" style="margin:0 0 8px">' + exec + ' · <a class="detail-link" href="../index.html?match='+m.sourceIndex+'#matches">查看完整表现与对位 ↗</a></div><div class="scroll"><table><thead><tr><th class="rowh">玩家</th><th>队伍</th><th>英雄</th><th>表现分</th><th>K / D / A</th><th>补枪</th><th>首杀</th><th>下包</th><th>拆包</th><th>全场名次</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
         (pf ? '<div class="tiny" style="margin:12px 0 6px">表现页（每回合）</div><div class="scroll"><table><thead><tr><th class="rowh">选手</th><th>伤害</th><th>击败</th><th>阵亡</th><th>补枪</th><th>助攻</th><th>技能</th><th>下包</th><th>拆包</th><th>地图评分</th><th>荣誉</th><th class="left">游戏分项评价</th></tr></thead><tbody>' + pf + "</tbody></table></div>" : "") +
@@ -1512,20 +1542,46 @@
   function on(id, ev, fn) { $(id).addEventListener(ev, fn); }
   on("winSeg", "click", function (e) { var b = e.target.closest("button"); if (!b) return; state.win = +b.getAttribute("data-win"); renderAll(); });
   on("exactWindow","change",function(e){state.exact=e.target.checked;renderAll();});
-  on("trendLegend", "click", function (e) { var b = e.target.closest("button"); if (!b) return; var id = b.getAttribute("data-series"); state.hidden[id] = !state.hidden[id]; renderTrendLegend(); renderTrend(); });
+  function focusControl(group,attr,value) {
+    const button=Array.from($(group).querySelectorAll("button")).find(b=>b.dataset[attr]===value);
+    button?.focus({preventScroll:true});
+  }
+  for(const group of ["heroTabs","roleTabs","playerTabs","trendLegend"]) {
+    on(group,"keydown",e=>{
+      const all=Array.from($(group).querySelectorAll("button")), index=all.indexOf(e.target);
+      if(index<0)return;
+      const dir={ArrowLeft:-1,ArrowRight:1,Home:-index,End:all.length-1-index}[e.key];
+      if(dir===undefined)return;
+      e.preventDefault();
+      const next=all[(index+dir+all.length)%all.length];
+      if(group==="trendLegend")next.focus({preventScroll:true});else next.click();
+    });
+  }
+  on("trendLegend", "click", function (e) { var b = e.target.closest("button"); if (!b) return; var id = b.getAttribute("data-series"); state.hidden[id] = !state.hidden[id]; renderTrendLegend(); renderTrend(); focusControl("trendLegend","series",id); });
   on("trendMode","click",function(e){const b=e.target.closest("[data-mode]");if(!b)return;trendMode=b.dataset.mode;renderTrend();$("trend").scrollLeft=0;hideTip();});
-  on("playerTabs", "click", function (e) { var b = e.target.closest("button"); if (!b) return; state.tab = b.getAttribute("data-tab"); renderPlayer(); });
-  on("heroTabs", "click", function (e) { var b = e.target.closest("button"); if (!b) return; state.heroTab = b.getAttribute("data-hero"); renderRoles(); });
-  on("roleTabs", "click", function (e) { var b = e.target.closest("button"); if (!b) return; state.role = b.getAttribute("data-role"); renderBench(); });
+  on("playerTabs", "click", function (e) { var b = e.target.closest("button"); if (!b) return; state.tab = b.getAttribute("data-tab"); renderPlayer(); focusControl("playerTabs","tab",state.tab); });
+  on("heroTabs", "click", function (e) { var b = e.target.closest("button"); if (!b) return; state.heroTab = b.getAttribute("data-hero"); renderRoles(); focusControl("heroTabs","hero",state.heroTab); });
+  on("roleTabs", "click", function (e) { var b = e.target.closest("button"); if (!b) return; state.role = b.getAttribute("data-role"); renderBench(); focusControl("roleTabs","role",state.role); });
   on("expandAll", "click", function () { state.expanded = !state.expanded; renderMatches(); });
-  function gotoPlayer(id) { state.tab = id; state.heroTab = id; renderPlayer(); renderRoles(); $("s-player").scrollIntoView({ behavior: "smooth" }); }
+  function gotoPlayer(id) { state.tab = id; state.heroTab = id; renderPlayer(); renderRoles(); focusControl("playerTabs","tab",id); $("s-player").scrollIntoView({ behavior: "auto" }); }
   on("rankCards", "click", function (e) { var c = e.target.closest("[data-goto]"); if (c) gotoPlayer(c.getAttribute("data-goto")); });
-  on("rankCards", "keydown", function (e) { if (e.key !== "Enter") return; var c = e.target.closest("[data-goto]"); if (c) gotoPlayer(c.getAttribute("data-goto")); });
+  on("rankCards", "keydown", function (e) { if (e.key !== "Enter"&&e.key!==" ") return; e.preventDefault();var c = e.target.closest("[data-goto]"); if (c) gotoPlayer(c.getAttribute("data-goto")); });
   on("themeBtn", "click", function () {
     var root = document.documentElement, cur = root.getAttribute("data-theme") || "dark", next = cur === "dark" ? "light" : "dark";
     root.setAttribute("data-theme", next);
     try { localStorage.setItem("rounds-color", next); } catch (err) {}
   });
+  // Closed panels have no measurable width. Redraw only the relevant chart on expansion.
+  document.addEventListener("toggle",function(event){
+    const el=event.target;
+    if(!el.open||!el.classList.contains("evidence"))return;
+    const viz=el.querySelector(".ess-viz"), tw=teamWin();
+    if(viz&&tw.length>=10){
+      const draw={"coreViz-开局之后":drawSplit,"coreViz-先锋对位":drawRoles,"coreViz-常量变量":drawConst}[viz.id];
+      if(draw)draw(tw);
+    }
+    if(el.querySelector("#tradeScatter"))renderDrivers();
+  },true);
   var rt = null, lastW = 0;
   window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { var w = $("trend").clientWidth; if (w !== lastW) { lastW = w; renderCore(); renderTrend(); renderTeam(); renderLobby(); renderRoles(); renderOpening(); renderDrivers(); renderMeta(); } }, 150); });
 
@@ -1560,14 +1616,28 @@
     Array.prototype.forEach.call(document.querySelectorAll(".reveal"), function (el) { io.observe(el); });
     var links = {};
     Array.prototype.forEach.call(document.querySelectorAll("#toc a"), function (a) { links[a.getAttribute("href").slice(1)] = a; });
-    var so = new IntersectionObserver(function (ents) {
-      ents.forEach(function (en) { if (en.isIntersecting) { Object.keys(links).forEach(function (k) {
-        links[k].classList.toggle("on", k === en.target.id);
-        if (k === en.target.id) links[k].setAttribute("aria-current", "location");
-        else links[k].removeAttribute("aria-current");
-      }); } });
-    }, { rootMargin: "-45% 0px -50% 0px" });
-    Array.prototype.forEach.call(document.querySelectorAll("section.blk"), function (s) { so.observe(s); });
+    // Short final sections cannot reach the viewport midpoint or scroll any further.
+    const sections=Array.from(document.querySelectorAll("section.blk"));
+    let current="", raf=0;
+    function syncSection() {
+      raf=0;
+      const line=bar.getBoundingClientRect().bottom+Math.min(75,innerHeight*0.15);
+      const atEnd=document.documentElement.scrollHeight-innerHeight-scrollY<2;
+      const active=atEnd?sections.at(-1):sections.findLast(s=>s.getBoundingClientRect().top<=line);
+      const next=active?.id||"";
+      if(next===current)return;
+      current=next;
+      Object.entries(links).forEach(([k,a])=>{
+        a.classList.toggle("on",k===current);
+        if(k===current)a.setAttribute("aria-current","location");
+        else a.removeAttribute("aria-current");
+      });
+    }
+    function queueSection(){if(!raf)raf=requestAnimationFrame(syncSection);}
+    ["scroll","resize","hashchange","load"].forEach(name=>window.addEventListener(name,queueSection,{passive:true}));
+    if(window.ResizeObserver)new ResizeObserver(queueSection).observe(document.querySelector(".wrap"));
+    document.addEventListener("toggle",queueSection,true);
+    syncSection();
   } else {
     Array.prototype.forEach.call(document.querySelectorAll(".reveal"), function (el) { el.classList.add("in"); });
   }

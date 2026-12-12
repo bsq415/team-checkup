@@ -68,7 +68,39 @@ function range(ms) {
   return date(first)+(first===last?'':' — '+date(last));
 }
 function pingChip(m) {
-  return m.period==='after'?`<span class="high">${icons.ping} 高延迟</span>`:'';
+  return m.period==='after'?`<span class="high">${icons.ping} 高延迟期</span>`:'';
+}
+// Use the current selection, never a prefilled "first-kill conversion" estimate.
+function fkPair(m) {
+  if (!m.rounds || m.roster.length!==10 || m.roster.some(p=>!isNum(p.firstKills))) return null;
+  const us=m.roster.filter(p=>p.side==='own');
+  if(us.length!==5)return null;
+  return [us,m.roster.filter(p=>p.side==='opp')].map(rs=>S.sum(rs.map(p=>p.firstKills)));
+}
+function duoSummary(m) {
+  const pair=fkPair(m);
+  if(!pair)return '';
+  return `<p class="round-facts">首杀 <b>${pair.join(' : ')}</b>　·　${m.ps.map(p=>e(gameNames[p.id])).join('、')}<small>我方在左，首杀是整场合计。</small></p>`;
+}
+function openingBrief() {
+  const pairs=view.map(m=>({m,pair:fkPair(m)})).filter(x=>x.pair);
+  if(!pairs.length)return '';
+  const by=sign=>pairs.filter(({pair:[a,b]})=>Math.sign(a-b)===sign);
+  const row=(sign,label)=>{
+    const group=by(sign), r=record(group.map(x=>x.m));
+    if(!r.n)return '';
+    return `<details class="opening-group"><summary><span>${label}</span><strong>${r.w} 胜 / ${r.n} 场</strong></summary>
+      <div class="opening-list">${group.map(({m,pair})=>`<button data-match="${m.index}"><span>${stamp(m)}　${mapName(m)}</span><small>首杀 ${pair.join(':')}</small><b>${result(m)} ${score(m)}</b>${icons.next}</button>`).join('')}</div></details>`;
+  };
+  const losses=by(1).filter(({m})=>m.result==='L');
+  const pick=losses.find(({m})=>m.full&&m.map==='莲华古城'&&m.day==='2026-12-06')||losses.find(({m})=>m.full)||losses[0];
+  return `<article class="panel opening-brief" id="opening">
+    <div class="track-label"><h3>首杀之后怎么接？</h3><a href="./deep/index.html#s-open">开局对比 ${icons.open}</a></div>
+    <p class="note">点开看每场的比分和首杀总数。这里统计整场胜负，看不出首杀那一回合谁赢。</p>
+    <div class="opening-groups">${row(1,'我方首杀更多')}${row(0,'双方一样多')}${row(-1,'对面首杀更多')}</div>
+    ${pick?`<button class="example-game" data-match="${pick.m.index}"><span><b>${stamp(pick.m)}　${mapName(pick.m)}</b>　首杀 ${pick.pair.join(':')}，最后 ${pick.m.score.join(':')} 输了。</span><span>看计分板 ${icons.open}</span></button>`:''}
+    <div class="act">${icons.arrow}<span>下一把先约好谁进、谁补。第一人拿到人就报位置，等队友跟上再清下一个角。</span></div>
+  </article>`;
 }
 function hero() {
   const r=record(view), plotted=view.filter(m=>m.rounds);
@@ -79,13 +111,18 @@ function hero() {
     const label=`${line(m)}，${period(m)}`;
     return `<button class="bar ${side} ${m.period==='after'?'flag':''}" data-bar="${i}" data-match="${m.index}" style="--length:${isNum(m.diff)?Math.abs(m.diff)*45/high:0}%" aria-label="${label}，查看详情" tabindex="${cursor===i?'0':'-1'}" aria-current="${cursor===i}"><span></span></button>`;
   }).join('');
+  const lead=view.filter(m=>{const pair=fkPair(m);return pair&&pair[0]>pair[1];});
+  const behind=view.filter(m=>{const pair=fkPair(m);return pair&&pair[0]<pair[1];});
+  const cue=lead.length&&behind.length?
+    `<a href="#opening" class="opening-cue">整场首杀更多时 ${record(lead).w}/${lead.length} 胜，较少时 ${record(behind).w}/${behind.length} 胜 ↘</a>`:
+    `${r.rounds.toLocaleString("zh-CN")} 回合　·　赢下 ${r.won.toLocaleString("zh-CN")} 回合`;
   const pctVal=r.n?fmt(r.win*100,1):'—';
   $('summary').innerHTML=`<div class="hero">
     <div class="hero-left">
       <div class="hero-label">${range(view)}</div>
       <div class="big-number">${pctVal}<span>${r.n?'%':''}</span></div>
       <div class="line-record"><b>比赛胜率</b><span>${recordText(r)}</span></div>
-      <div class="hero-interval">${r.n?`95% 参考区间　${interval(r)}`:'暂时无法计算胜率'}${view.length!==r.n?` · ${view.length-r.n} 场比分待核`:''}</div>
+      <div class="hero-interval">${r.n?cue:'暂时无法计算胜率'}${view.length!==r.n?` · ${view.length-r.n} 场比分待核`:''}</div>
     </div>
     <div class="chart">
       <div class="chart-heading"><b>每场净胜回合</b><span><i class="key-win"></i>胜 <i class="key-loss"></i>负${r.d?'<i class="key-draw"></i>平':''}</span></div>
@@ -93,17 +130,17 @@ function hero() {
         <div class="ticks"><span>+${high}</span><span>0</span><span>−${high}</span></div>
         <div class="bars" role="group" aria-label="逐场净胜回合，按日期从早到晚；左右键移动，回车看详情">${bars}</div>
       </div>
-      <div class="axis-note"><span>按日期 · 同日不分先后</span>${r.hi?'<span><i></i>bsq 高延迟</span>':''}</div>
+      <div class="axis-note"><span>按日期 · 同日不分先后</span>${r.hi?'<span><i></i>bsq 高延迟期</span>':''}</div>
       <div class="peek"><button data-step="-1" class="icon" aria-label="上一场">${icons.prev}</button><button id="peek" aria-live="off"></button><button class="icon" data-step="1" aria-label="下一场">${icons.next}</button></div>
     </div>
     <div class="hero-foot">
       ${metric('记录场次',view.length,clauses()?'共 '+all.length+' 场':'全部对局')}
       ${metric('回合胜率',pct(r.roundRate),r.rounds?`${r.won} / ${r.rounds} 回合`:'比分待核')}
       ${metric('五人到齐',r.full+' 场',pct(div(r.full,view.length))+' 的对局')}
-      ${metric('bsq 高延迟',r.hi+' 场',pingText)}
+      ${metric('bsq 高延迟期',r.hi+' 场','自述 '+pingText)}
     </div>
   </div>
-  <div class="ping-banner">${icons.ping}<div>${r.hi?`<b>${r.hi} 场含高延迟。</b>`:''}自 ${date(cutoff)} 起，bsq 在马来西亚连国服，延迟约 ${pingText}。在场对局照常统计，队伍走势不单独归因于延迟。 <a href="#latency">前后对照 ↘</a></div></div>`;
+  ${openingBrief()}`;
   peek(cursor);
 }
 function peek(i,focus=false) {
@@ -133,7 +170,8 @@ function tip(item) {
   return `<article class="advice">${item.title?`<h4>${e(item.title)}</h4>`:''}
     ${proof?`<p>${proof}</p>`:''}
     ${item.action?`<div class="act">${icons.arrow}<span>${many(item.action).map(itemText).join('；')}</span></div>`:''}
-    ${item.caveat?`<small>${e(item.caveat)}</small>`:''}</article>`;
+    ${item.detail?`<details><summary>看出场和分项</summary><small>${e(item.detail)} ${e(item.caveat)}</small></details>`:''}
+    ${['s-open','s-maps','s-drivers'].includes(item.path)?`<a class="follow" href="./deep/index.html#${item.path}">${e(item.label)} ${icons.open}</a>`:''}</article>`;
 }
 const canShow=()=>!clauses()&&!stale;
 function cards(tips) {
@@ -144,14 +182,14 @@ function cards(tips) {
 function comparison(label,group) {
   const r=record(group);
   return `<div class="split-row"><span>${label}<small>${r.n} 场</small></span>
-    <div class="rate-track">${r.ci?`<i style="left:${r.ci[0]*100}%;width:${(r.ci[1]-r.ci[0])*100}%"></i><b style="left:${r.win*100}%"></b>`:''}</div>
-    <span><b>${pct(r.win)}</b><small>${interval(r)}</small></span></div>`;
+    <div class="rate-track">${r.n?`<i style="left:0;width:${r.win*100}%"></i><b style="left:${r.win*100}%"></b>`:''}</div>
+    <span><b>${pct(r.win)}</b><small>${r.w} 胜</small></span></div>`;
 }
 function matchups() {
   const by=S.adjacent(all,view);
-  return `<article class="panel"><h3>五人到齐，真的更难赢？</h3><div class="track-label">胜率 · 95% 参考区间</div>
+  return `<article class="panel"><h3>五人到齐，真的更难赢？</h3><div class="track-label">比赛胜率 · 看固定五人有没有一起上场</div>
     ${comparison('五人到齐',view.filter(m=>m.full))}${comparison('未满五人',view.filter(m=>!m.full))}
-    ${msg('看胜场占有比分场次的比例。仅凭队友是否到齐，无法排除地图、对手和延迟阶段的差异，也不能断定排队模式。')}
+    ${msg('队里谁上场、碰到哪张图和哪些对手都在变。先试着固定进点分工，别急着换人。')}
     ${by.other.length?`<h4>同日记录顺序</h4>${comparison('当日首场',by.first)}${comparison('当日后续',by.other)}${comparison('前场获胜',by.win)}${comparison('前场落败',by.loss)}
     ${msg('仅限能确认当日顺序且有多场的比赛。相邻记录不等于连续排队，也无法判断情绪。')}`:
     `<div class="question"><b>连打会下滑？输了会上头？</b>${msg('同日比赛缺少可靠的开局顺序。比赛时长不是开局时间，截图时间也不能代替。先不下结论。')}</div>`}
@@ -159,7 +197,7 @@ function matchups() {
 }
 function mapPanel() {
   const buckets=split(view,m=>m.map);
-  return `<article class="panel"><h3>地图表现</h3>
+  return `<article class="panel"><h3>哪张图值得多练？</h3>
     <div class="track-label"><span>胜 / 负 / 平</span><span>回合胜率</span></div>
     <div class="map-rows">${buckets.map(([name,ms])=>{
       const r=record(ms);
@@ -168,16 +206,16 @@ function mapPanel() {
         <span class="map-track"><i style="width:${pct(r.roundRate||0)}"></i></span>
         <span class="map-number">${pct(r.roundRate)}<small>${r.won} / ${r.rounds}</small></span>${state.map==='all'?icons.next:icons.close}</button>`;
     }).join('')}</div>
-    ${msg('按场次排序。条形代表赢下的回合占比，刻线是半数。点地图筛选整页。')}</article>`;
+    ${msg('点地图只看这张图的比赛。条越长，赢下的回合越多，刻线是 50%。')}</article>`;
 }
 function delay() {
   const [a,b]=S.contrast(view);
   const row=(label,fn)=>`<tr><th scope="row">${label}</th><td>${fn(a)}</td><td>${fn(b)}</td></tr>`;
   const text= (a.agent.defined.length&&b.agent.defined.length) ?
-    `高延迟阶段，bsq 场均表现分较此前变化 <b>${signed(b.agent.acs-a.agent.acs,1)}</b> 分。`
-    :'当前样本缺少一侧的有效表现分，不能给出前后差值。';
-  return `<article class="panel latency" id="latency"><div><div class="eyebrow">${icons.ping} ${pingText}</div><h3>延迟变了，表现呢？</h3><p>${text}</p>
-    ${msg('只看 bsq 在场的比赛。逐场减去其他小队成员的平均分，再取均值。倒数第二行至少有一位固定队友，末行限定五人都在。队友状态、英雄分工、地图和对手也在变，差值不是延迟造成的损失。')}</div>
+    `bsq 自述 12 月起延迟约 ${pingText}。他的场均表现分从 <b>${fmt(a.agent.acs,1)}</b> 变为 <b>${fmt(b.agent.acs,1)}</b>。`
+    :'当前筛选没有覆盖两个阶段，无法比较 bsq 的前后表现。';
+  return `<article class="panel latency" id="latency"><div><div class="eyebrow">${icons.ping} 玩家自述 · ${pingText}</div><h3>延迟变了，表现呢？</h3><p>${text}</p>
+    ${msg('英雄、队友和对手也在变，分差不能全算在延迟上。下次让低延迟队友先探，bsq 留在第二身位给侦察，打五场再看。')}</div>
     <div class="scroller"><table><thead><tr><th>bsq 在场</th><th>${cutoffLabel} 前</th><th>${cutoffLabel} 起</th></tr></thead>
     <tbody>${row('比赛胜率',g=>pct(g.rec.win)+'<small>'+g.rec.n+' 场</small>')}
     ${row('全队回合胜率',g=>pct(g.rec.roundRate)+'<small>'+g.rec.rounds+' 回合</small>')}
@@ -198,15 +236,16 @@ function boardPanel() {
       <div class="track-opp"><i style="width:${pct(div(r.opp,scale)||0)}"></i></div>
       <span>${fmt(r.opp,1)}</span></div>`;
   }).join('');
-  return `<article class="panel face-off"><div><h3>双方每百回合对照</h3>
+  return `<article class="panel face-off"><div><h3>每打 100 回合，两边各做了多少次</h3>
     <div class="track-label versus"><span>我方 · 含路人</span><span>对手</span></div>${list}
     ${msg('每项只纳入双方十人该项记录完整且有比分的对局。各行独立缩放，只比较同一行。')}</div>
-    <div class="box-out"><h3>拿到首杀，后来赢了吗？</h3>
-      ${fk.den?`<div class="bound">${pct(fk.lo/fk.den,1)}<span> — </span>${pct(fk.hi/fk.den,1)}</div>
-      <b>可能的转化率范围，不是胜率估计</b>
-      <p>${fk.bounded} 场双方首杀之和等于总回合数。如果每回合恰好出现一次首杀，我方拿到首杀的 ${fk.den} 个回合里，至少赢了 ${fk.lo} 个，至多 ${fk.hi} 个。</p>
-      <details><summary>为什么只能给范围？</summary><p>逐场看，首杀后赢下的回合不会超过首杀数和胜回合数中较小的那个，至少是首杀数减去负回合数，最低取零。把各场上下限分别加总，再除以我方首杀总数。未记录逐回合对应关系，就得不到精确转化率。</p></details>`:
-      msg('需要双方十人首杀数完整、相加恰好等于总回合数，且我方至少拿过一次首杀，才能给出条件范围。')}
+    <div class="box-out"><h3>先拿人，这回合就赢了？</h3>
+      <p>我方拿过 ${fk.den} 次首杀。计分板没有把首杀和回合输赢一一对应，算不出拿人后到底赢了几回合。</p>
+      <p>下次记下首杀后 5 秒内有没有被换掉，再对照最后的回合结果。</p>
+      ${fk.den?`<details><summary>怎么算 · 首杀后可能赢了多少回合</summary>
+        <div class="bound">${pct(fk.lo/fk.den,1)}<span> 至 </span>${pct(fk.hi/fk.den,1)}</div>
+        <p>${fk.bounded} 场双方首杀总数等于回合数。假设每回合恰好出现一次首杀，我方首杀的 ${fk.den} 个回合里，至少赢了 ${fk.lo} 个，至多 ${fk.hi} 个。这是可能的范围，不是实测胜率。</p>
+        <p>每场的上限取首杀数和赢下回合数中较小的那个。下限用首杀数减去丢掉的回合数，最低取零。各场上下限分别相加，再除以我方首杀总数。</p></details>`:''}
     </div></article>`;
 }
 function roles(a) {
@@ -225,7 +264,7 @@ function timeline(m) {
   if(!t||!m.rounds||!Array.isArray(t.rounds)||t.rounds.length!==m.rounds||t.rounds.some(x=>typeof x?.win!=='boolean')||t.rounds.filter(x=>x.win).length!==m.score[0])return '';
   const end={defuse:'拆除',detonation:'引爆',elimination:'歼灭'};
   const halves=isNum(t.switchAfter)&&t.switchAfter>0&&t.switchAfter<t.rounds.length?[t.rounds.slice(0,t.switchAfter),t.rounds.slice(t.switchAfter)]:[t.rounds];
-  return `<details><summary>回合时间线</summary>${halves.map((group,i)=>{
+  return `<details class="match-rounds"><summary>回合时间线</summary>${halves.map((group,i)=>{
     const w=group.filter(x=>x.win).length;
     return `<div class="track-label"><b>${halves.length>1?(i?'换边后':'换边前'):'全场'}　${w} : ${group.length-w}</b></div>
     <div class="rounds">${group.map(x=>`<span class="${x.win?'positive':'negative'}" title="第 ${e(x.round)} 回合">${e(x.round)} ${x.win?'胜':'负'}<small>${end[x.endIcon]||'未核'}</small></span>`).join('')}</div>`;
@@ -238,9 +277,9 @@ function honor(v) {
 }
 
 function review() {
-  const note=stale?msg('数据已更新或发现异常，旧评语暂不展示。以下数字由当前有效数据实时计算。'):
-    clauses()&&has(insights)?`<p class="note">筛选后仅展示子集统计。<button class="link" data-reset>恢复全样本</button> 查看原始复盘建议。</p>`:'';
-  $('review').innerHTML=heading('团队复盘','TEAM REVIEW')+note+cards(insights.team)+
+  const note=stale?msg('比赛记录有变，暂时只显示能核实的战绩。'):
+    clauses()&&has(insights)?`<p class="note">只看了部分比赛。<button class="link" data-reset>看全部比赛和配合建议</button></p>`:'';
+  $('review').innerHTML=heading('下一把怎么配合','TEAM PLAY')+note+cards(insights.team)+
     `<div class="double">${mapPanel()}${matchups()}</div>`+boardPanel()+delay();
 }
 function arrows(v) {
@@ -292,10 +331,10 @@ function teamTable() {
   return `<article class="panel"><h3>同队对照</h3><p class="note">出场不同，不按表现分排名。首杀至拆包均按每百回合换算。</p>
     <div class="scroller" tabindex="0" role="region" aria-label="队员数据，可横向滚动">
       <table class="squad-table"><thead><tr><th>队员</th><th>出场</th><th>胜率</th>${cols.map(([,name])=>'<th>'+name+'</th>').join('')}</tr></thead>
-      <tbody>${players.map(a=>`<tr class="${a.id===state.id?'chosen':''}"><th scope="row"><button data-player="${a.id}" class="link">${a.id} ${icons.open}</button></th>
+      <tbody>${players.map(a=>`<tr class="${a.id===state.id?'chosen':''}"><th scope="row"><button data-player="${a.id}" class="link">${gameNames[a.id]} ${icons.open}</button></th>
         <td>${a.count}</td><td>${pct(a.rec.win)}${a.rec.n!==a.count?`<small>${a.rec.n} 场</small>`:''}</td>
         ${cols.map(([k])=>{const [v,n]=cell(a,k);return `<td>${v}${n!==a.count?`<small>${n} 场</small>`:''}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>
-      ${msg('表现分为场均，K/D 为总击杀除以总阵亡。字段不齐时标出实际场次，横线表示缺数据或分母为零。')}
+      ${msg('表现分为场均，K/D 为总击杀除以总阵亡。场次不同会单独标出。横线表示这项暂时算不出。')}
     </article>`;
 }
 function playerGraphic(a) {
@@ -312,16 +351,16 @@ function personalDetail() {
   const a=player(view,state.id), agents=split(a.entries,x=>x.p.agent);
   const ping=a.rec.hi?`其中 ${a.rec.hi} 场 bsq 处于高延迟阶段。${a.id==='bsq'?'跨阶段表现不宜直接归因于状态。':''}`:'';
   const summary=`<div class="player-picker" role="group" aria-label="选择队员">${ids.map(id=>`<button data-player="${id}" aria-pressed="${state.id===id}">${id}</button>`).join('')}</div>`;
-  if(!a.count)return summary+`<div class="panel">${msg(state.id+' 在所选对局中没有出场记录。')}</div>`;
+  if(!a.count)return summary+`<div class="panel">${msg(gameNames[state.id]+' 在所选对局中没有出场记录。')}</div>`;
   const bullets=agents.map(([name,es])=>`<li><span>${e(name||'英雄待核')}</span><b>${es.length} 场</b></li>`);
   return summary+`<article class="panel profile">
-    <div class="player-title"><h3>${a.id}<small>${e(gameNames[a.id])}</small></h3><span>出场 ${a.count} 场　/　${recordText(a.rec)}</span></div>
+    <div class="player-title"><h3>${e(gameNames[a.id])}<small>${a.id}</small></h3><span>出场 ${a.count} 场　/　${recordText(a.rec)}</span></div>
     <div class="player-core"><div>
       <div class="metric-row">${metric('场均表现分',fmt(a.acs,1),a.defined.length+' 场')}${metric('K/D',fmt(a.kd,2),a.kdCount+' 场')}${metric('首杀 / 百回合',fmt(a.rates.firstKills.rate,1),a.rates.firstKills.rounds+' 回合')}${metric('补枪 / 百回合',fmt(a.rates.trades.rate,1),a.rates.trades.rounds+' 回合')}</div>
       <ul class="agent-list">${bullets.slice(0,5).join('')}</ul>${bullets.length>5?`<details><summary>其余英雄</summary><ul class="agent-list">${bullets.slice(5).join('')}</ul></details>`:''}
     </div>${playerGraphic(a)}</div>
     ${ping?`<p class="mini-ping">${icons.ping} ${ping}</p>`:''}
-    <a class="more-player" href="./deep/index.html?player=${a.id}#s-player">打开 ${a.id} 的深度体检 · 雷达、训练与目标 ${icons.open}</a>
+    <a class="more-player" href="./deep/index.html?player=${a.id}#s-player">${gameNames[a.id]} 怎么打 · 对位与训练 ${icons.open}</a>
     ${cards(insights.players?.[state.id])}${roles(a)}${technical(a)}
     </article>`;
 }
@@ -366,20 +405,20 @@ function about() {
   const boards=view.filter(m=>m.roster.length===10).length;
   const cover=[metric('十人计分板',boards+' 场','每场 10 行'),metric('队员出场',entries.length+' 人次','仅含小队成员'),
     metric('有表现分项',perf+' 人次','至少一项有值'),metric('有对位记录',duels+' 人次','仅统计有记录的页面')].join('');
-  return heading('数据与口径','FIELD NOTES')+`<article class="panel">
+  return heading('数据说明','FIELD NOTES')+`<article class="panel">
     <div class="metric-row">${cover}</div>
-    <details open><summary>这些数字怎么算？</summary><div class="explain">
+    <details><summary>这些数字怎么算？</summary><div class="explain">
       <p><b>胜率。</b>胜场数除以比分已核对的总场数，平局保留在分母。回合胜率按赢下的回合数除以双方总回合数，不对逐场百分比取平均。净胜回合是我方比分减去对方比分。</p>
-      <p><b>不确定性。</b>胜率旁给出二项 Wilson 95% 参考区间。多场可能来自同一天或同一套阵容，并非完全独立；区间可能偏窄，不能用来严格断言差异显著。</p>
+      <p><b>胜率参考范围。</b>当前筛选 ${interval(record(view))}；五人齐 ${interval(record(view.filter(m=>m.full)))}；其余 ${interval(record(view.filter(m=>!m.full)))}。按二项 Wilson 95% 参考区间计算。多场可能来自同一天或同一套阵容，并非完全独立；区间可能偏窄，不能用来严格断言差异显著。</p>
       <p><b>样本。</b>按比赛页日期归档，不用截图时间。五人到齐须全部固定成员在场；其余表示未识别到全员，不推断具体开黑人数。个人图中的斜纹或信号图标指示延迟阶段，非网络实测。</p>
       <p><b>个人表现。</b>表现分沿用计分板，不改造成自定义实力分。每百回合指标只纳入该项与比分都已知的比赛，分母是这些比赛的回合总数。补枪次数不是补枪成功率，首杀也不等于整回合获胜。</p>
-      <p><b>证据边界。</b>下包、拆包只有次数，没有对应机会数。要判断守包、回防、攻防半场和经济决策，还需要时间线或录像；仅凭助攻、技能次数无法判断道具质量。</p>
+      <p><b>延迟对照。</b>只看 bsq 上场的比赛。每场用他的分数减去同场其他小队成员均分，再对这些分差取平均。最后一行只看五人齐的比赛。</p><p><b>计分板看不到的事。</b>下包、拆包只有次数，没有对应机会数。要判断守包、回防、攻防半场和经济决策，还需要时间线或录像；仅凭助攻、技能次数无法判断道具质量。</p>
       ${canShow()?many(insights.methods).map(x=>`<p>${typeof x==='string'?e(x):`<b>${e(x?.title)}</b> ${e(x?.text)}`}</p>`).join(''):''}
     </div></details>
     ${exceptions(entries)}
     ${!stale&&list(insights.missing).length?`<details><summary>下次还要补哪些证据？</summary><ul class="guides">${insights.missing.map(s=>`<li>${itemText(s)}</li>`).join('')}</ul></details>`:''}
     ${warnings.length?msg('数据校验发现 '+warnings.length+' 项记录格式或重复问题，异常记录已跳过。'):''}
-    ${msg('本站仅展示队员游戏名、简称和匿名计分板，不含原始截图。')}${source?.version||source?.dataVersion||source?.generatedAt?'<div class="version">数据版本　'+e(source.version||source.dataVersion||source.generatedAt)+'</div>':''} </article>`;
+    ${msg('本站仅展示队员游戏名、简称和匿名计分板，不含原始截图。')}<details><summary>比赛记录编号</summary>${source?.version||source?.dataVersion||source?.generatedAt?'<div class="version">数据版本　'+e(source.version||source.dataVersion||source.generatedAt)+'</div>':''}</details></article>`;
 }
 function anon(p) {return p.id||((p.side==='opp'?'对手':'路人')+' '+(p.row+1));}
 function scoreboard(m) {
@@ -411,7 +450,7 @@ function playerPage(m,p) {
   const duel=duelList(m,p);
   const honors=many(p.honors??p.metrics?.honors??p.metrics?.荣誉).map(honor).filter(Boolean).join(' · ');
   if(!details.length&&!special.length&&!duel&&!honors)return '';
-  return `<details id="pm-${p.id}"><summary>${p.id}　${e(p.agent||'')} ${e(p.role)} <small>${details.length||special.length?'表现':''}${duel?'　对位':''}</small></summary>
+  return `<details id="pm-${p.id}"><summary>${gameNames[p.id]}　${e(p.agent||'')} ${e(p.role)} <small>${details.length||special.length?'表现':''}${duel?'　对位':''}</small></summary>
     ${conflicts.length?'<p class="difference">'+e(conflicts.join('；'))+'。汇总采用计分板。</p>':''}
     <div class="details-fields">${details.map(x=>metric(e(x.name),e(x.value??'—')+arrows(x.arrow))).join('')}
       ${special.map(([k,v])=>metric(k,k==='评分变化'?e(p.mapDeltaLabel||signed(v)):e(v)+(k==='地图评分'&&p.mapRank?' · '+e(p.mapRank):''))).join('')}</div>
@@ -428,7 +467,7 @@ function showMatch(index,focus) {
     <div class="dialog-body">
       <div class="match-title"><h2 id="detail-title">${mapName(m)} <span>${score(m)}</span></h2><span class="outcome ${m.result}">${result(m)}</span></div>
       <div class="match-meta">${m.duration?'时长 '+m.duration+'　':''}${m.rounds?m.rounds+' 回合　':''}${m.ps.length} 名小队成员在场 ${pingChip(m)}</div>
-      ${timeline(m)}${scoreboard(m)}${sub?`<h3>队员详情</h3>${sub}`:''}
+      ${duoSummary(m)}${timeline(m)}${scoreboard(m)}${sub?`<h3>队员详情</h3>${sub}`:''}
       ${m.period==='after'?`<p class="mini-ping">${icons.ping} 本场 bsq 处于 ${pingText} 高延迟阶段，数据已照常计入。</p>`:''}
     </div>`;
   if(!dlg.open)dlg.showModal();
@@ -514,5 +553,9 @@ function nav(){
 window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(nav);}},{passive:true});
 filters();render();nav();
 const entry=new URLSearchParams(location.search).get('match');
-if(entry!==null&&/^\d+$/.test(entry))showMatch(Number(entry));
+if(entry!==null&&/^\d+$/.test(entry)){
+  showMatch(Number(entry));
+  const timeline=$('detail').querySelector('.match-rounds');
+  if(timeline&&new URLSearchParams(location.search).get('rounds')==='1')timeline.open=true;
+}
 })();

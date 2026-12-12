@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#111412">
-<title>战队体检报告</title>
+<title>比赛复盘 · 回合之间</title>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="../mark.svg" type="image/svg+xml">
@@ -195,7 +195,7 @@
   /* ---------- 标签页 ---------- */
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
   .tabs button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-2); background: transparent; color: var(--ink-2); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; cursor: pointer; }
-  .tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--c, var(--ink)); background: var(--surface-3); background: color-mix(in srgb, var(--c, var(--ink)) 16%, transparent); font-weight: 700; }
+  .tabs button[aria-pressed="true"] { color: var(--ink); border-color: var(--c, var(--ink)); background: var(--surface-3); background: color-mix(in srgb, var(--c, var(--ink)) 16%, transparent); font-weight: 700; }
 
   /* ---------- 个人体检 ---------- */
   .pp-top { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; }
@@ -300,18 +300,18 @@
   .lever b { font-size: 16px; }
   footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 40px; }
 </style>
-<link rel="stylesheet" href="./depth.css?v=nav1">
+<link rel="stylesheet" href="./depth.css?v=game2">
 </head>
 <body>
 <div class="topbar"><div class="in">
   <a class="brand" href="../index.html" aria-label="回合之间 · 返回总览"><img alt="" src="../mark.svg" width="28" height="28"><span>回合之间</span><i> / 总览 ↗</i></a>
-  <nav class="toc" id="toc" aria-label="深度复盘栏目">
+  <nav class="toc" id="toc" aria-label="比赛复盘栏目">
     <button type="button" id="tocToggle" aria-controls="tocLinks" aria-expanded="false">全部栏目</button>
     <div id="tocLinks">
-      <a href="#s-core">本质</a><a href="#s-rank">排名</a><a href="#s-team">团队</a><a href="#s-table">总表</a><a href="#s-lobby">全场对比</a>
-      <a href="#s-roles">位置英雄</a><a href="#s-bench">位置对标</a><a href="#s-open">开局</a><a href="#s-drivers">胜负因素</a><a href="#s-game">游戏评价</a>
-      <a href="#s-meta">分段环境</a><a href="#s-comp">阵容</a><a href="#s-trend">走势</a><a href="#s-player">个人体检</a><a href="#s-maps">地图池</a>
-      <a href="#s-issues">团队问题</a><a href="#s-plan">行动计划</a><a href="#s-matches">逐场</a><a href="#s-help">指标说明与局限</a>
+      <a href="#s-core">开点配合</a><a href="#s-rank">队内排名</a><a href="#s-team">团队战绩</a><a href="#s-table">数据总表</a><a href="#s-lobby">全场对比</a>
+      <a href="#s-roles">英雄池</a><a href="#s-bench">同位对比</a><a href="#s-open">首杀</a><a href="#s-drivers">守包回防</a><a href="#s-game">分项评价</a>
+      <a href="#s-meta">常见对手</a><a href="#s-comp">阵容搭配</a><a href="#s-trend">状态走势</a><a href="#s-player">个人训练</a><a href="#s-maps">地图池</a>
+      <a href="#s-issues">队内问答</a><a href="#s-plan">训练计划</a><a href="#s-matches">逐场</a><a href="#s-help">数据说明</a>
     </div>
   </nav>
   <div class="controls">
@@ -324,41 +324,41 @@
 
 <div class="wrap">
   <div class="edition">
-    <a href="../index.html">总览与筛选</a><b>深度复盘 <span id="editionCount"></span></b><a href="../archive/index.html">原版复盘 · 30 场</a>
+    <a href="../index.html">战报总览</a><b>比赛复盘 <span id="editionCount"></span></b><!-- map-playbook -->
   </div>
   <div id="error" hidden></div>
   <div id="warnings" hidden></div>
 
   <header class="hero">
     <div class="kicker" id="kicker">VALORANT · COMPETITIVE</div>
-    <h1><span class="grad" id="title">战队体检报告</span><br><span class="outline num" id="heroCount">— 场</span></h1>
+    <h1><span class="grad" id="title">比赛复盘 · 回合之间</span><br><span class="outline num" id="heroCount">— 场</span></h1>
     <div class="meta" id="meta">加载中…</div>
     <div class="scope">
       <div id="scopeText" aria-live="polite"></div>
-      <label><input type="checkbox" id="exactWindow"> 精确截取近 N 条（旧法）</label>
+      <label><input type="checkbox" id="exactWindow"> 只取指定场数（同日顺序未核实）</label>
     </div>
-    <div id="pingScope" class="method"></div>
+    <div id="pingScope" class="sub"></div><div class="round-call" id="firstCall"></div>
     <div class="kpis" id="kpis"></div>
     <div class="marquee" aria-hidden="true"><div class="track" id="marquee"></div></div>
   </header>
-  <details id="topics" class="quick"><summary>专题目录 · 19 项</summary><div><a href="#s-core"><span>01</span> 本质诊断</a><a href="#s-rank"><span>02</span> 实力排名</a><a href="#s-team"><span>03</span> 团队全局</a><a href="#s-table"><span>04</span> 数据总表</a><a href="#s-lobby"><span>05</span> 全场 10 人对比</a><a href="#s-roles"><span>06</span> 位置与英雄池</a><a href="#s-bench"><span>07</span> 按位置对标</a><a href="#s-open"><span>08</span> 开局对抗</a><a href="#s-drivers"><span>09</span> 回合胜负因素</a><a href="#s-game"><span>10</span> 游戏分项评价</a><a href="#s-meta"><span>11</span> 分段环境</a><a href="#s-comp"><span>12</span> 阵容分析</a><a href="#s-trend"><span>13</span> 表现分走势</a><a href="#s-player"><span>14</span> 个人体检</a><a href="#s-maps"><span>15</span> 地图池</a><a href="#s-issues"><span>16</span> 团队问题</a><a href="#s-plan"><span>17</span> 行动计划</a><a href="#s-matches"><span>18</span> 逐场明细</a><a href="#s-help"><span>19</span> 指标说明与数据局限</a></div></details>
+  <details id="topics" class="quick"><summary>专题目录 · 19 项</summary><div><a href="#s-core"><span>01</span> 开点之后怎么接</a><a href="#s-rank"><span>02</span> 队员表现排名</a><a href="#s-team"><span>03</span> 团队战绩</a><a href="#s-table"><span>04</span> 五人数据总表</a><a href="#s-lobby"><span>05</span> 全场十人对比</a><a href="#s-roles"><span>06</span> 位置与英雄池</a><a href="#s-bench"><span>07</span> 同位置怎么比</a><a href="#s-open"><span>08</span> 谁先拿到首杀</a><a href="#s-drivers"><span>09</span> 补枪、守包和回防</a><a href="#s-game"><span>10</span> 游戏分项评价</a><a href="#s-meta"><span>11</span> 常见对手</a><a href="#s-comp"><span>12</span> 阵容怎么搭</a><a href="#s-trend"><span>13</span> 表现分走势</a><a href="#s-player"><span>14</span> 队员打法与训练</a><a href="#s-maps"><span>15</span> 哪张图该练</a><a href="#s-issues"><span>16</span> 队里常问的事</a><a href="#s-plan"><span>17</span> 下一把怎么练</a><a href="#s-matches"><span>18</span> 逐场计分板</a><a href="#s-help"><span>19</span> 这些数字怎么看</a></div></details>
 
   <section class="blk" id="s-core">
-    <div class="blk-head reveal"><div class="blk-no num">01</div><div class="blk-title"><h2>本质诊断</h2><div class="sub" id="coreSub"></div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">01</div><div class="blk-title"><h2>开点之后怎么接</h2><div class="sub" id="coreSub"></div></div></div>
     <div class="card reveal"><div id="coreLead"></div><div class="ice" id="coreIce"></div></div>
     <div id="coreRoots" style="margin-top:14px"></div>
-    <div class="card reveal" style="margin-top:14px"><h3>反过来验证：常见说法与数据是否一致 <span class="tiny">把平时常说的几种解释逐条拿数据检验</span></h3><div class="chk-grid" id="coreChecks"></div></div>
-    <div class="card reveal" style="margin-top:14px"><h3>所以，下一阶段只抓这三件事 <span class="tiny">指标按当前统计范围自动判断</span></h3><div id="coreLevers"></div></div>
+    <div class="card reveal" style="margin-top:14px"><h3>队里常说的六件事 <span class="tiny">点开对照，看看哪些能从战绩里看出来</span></h3><div class="chk-grid" id="coreChecks"></div></div>
+    <div class="card reveal" style="margin-top:14px"><h3>今晚先练这三件事 <span class="tiny">选一个配合，打完看回放</span></h3><div id="coreLevers"></div></div>
   </section>
 
   <section class="blk" id="s-rank">
-    <div class="blk-head reveal"><div class="blk-no num">02</div><div class="blk-title"><h2>实力排名</h2><div class="sub">名次与评分是全样本的复盘参考，不是段位或因果结论；卡片数字随数据和统计范围自动更新。点卡片看个人体检。</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">02</div><div class="blk-title"><h2>队员表现排名</h2><div class="sub">点队员看打法和训练。排名按全部比赛算，出场、均分和 K/D 跟着顶部筛选走。</div></div></div>
     <div class="rank-grid" id="rankCards"></div>
-    <div class="card reveal" style="margin-top:14px"><h3>排名依据</h3><ul id="rankNotes"></ul></div>
+    <div class="card reveal" style="margin-top:14px"><details class="evidence"><summary>怎么算 · 排名和分数</summary><ul id="rankNotes"></ul></details></div>
   </section>
 
   <section class="blk" id="s-team">
-    <div class="blk-head reveal"><div class="blk-no num">03</div><div class="blk-title"><h2>团队全局</h2><div class="sub" id="teamSub"></div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">03</div><div class="blk-title"><h2>团队战绩</h2><div class="sub" id="teamSub"></div></div></div>
     <div class="grid2">
       <div class="card reveal"><h3>地图胜负 <span class="tiny">每张图的胜 / 平 / 负场数与回合比分</span></h3><div class="chart" id="mapChart"></div></div>
       <div class="card reveal"><h3>组排人数 <span class="tiny">我们五人里有几人在场</span></h3><div id="stackBox"></div></div>
@@ -370,20 +370,20 @@
   </section>
 
   <section class="blk" id="s-table">
-    <div class="blk-head reveal"><div class="blk-no num">04</div><div class="blk-title"><h2>数据总表</h2><div class="sub" id="tableSub"></div></div></div>
-    <div class="card reveal" style="padding:0"><div class="scroll" style="border:0"><table id="sumTable"></table></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">04</div><div class="blk-title"><h2>五人数据总表</h2><div class="sub" id="tableSub"></div></div></div>
+    <div class="card reveal" style="padding:0"><details class="evidence inline-data" id="showMoreRows"><summary>看完整数据 · 分数波动、胜负对照和排名参考</summary><p class="tiny">已在下表对应分组展开。中位数是把分数从低到高排好后，正中间的位置。第 20 和第 80 百分位表示较低和较高的发挥，不是最高或最低分。</p></details><div class="scroll" style="border:0"><table id="sumTable"></table></div></div>
     <p class="tiny">加粗带下划线 = 该项全队最好。「每回合」= 总数 ÷ 回合数（来自计分板）。「表现页」一组只统计截了表现页的比赛。</p>
   </section>
 
   <section class="blk" id="s-lobby">
-    <div class="blk-head reveal"><div class="blk-no num">05</div><div class="blk-title"><h2>全场 10 人对比</h2><div class="sub">每场按表现分给 10 人排名（含对手和路人），看谁真正压得住全场</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">05</div><div class="blk-title"><h2>全场十人对比</h2><div class="sub">每场把双方十人按表现分放在一起，看我们打同一个位置时和对面差多少。</div></div></div>
     <div class="grid2">
       <div class="card reveal"><h3>全场名次分布 <span class="tiny">格子 = 拿到该名次的场数</span></h3><div class="scroll" style="border:0"><table id="lobbyHeat"></table></div></div>
       <div class="card reveal"><h3>对位差 <span class="tiny">我的表现分 − 对面同位置选手的平均表现分</span></h3><div class="chart" id="matchupChart"></div></div>
     </div>
     <div class="card reveal"><h3>胜局 vs 败局 <span class="tiny">● 胜局均分　○ 败局均分，连线越长，胜败局的分差越大，不代表谁导致胜负</span></h3><div class="chart" id="dumbbell"></div></div>
-    <div class="card reveal"><h3>胜负手 · 稳定性 <span class="tiny">谁打好了队伍就赢？按「个人表现分 ≥ 自己中位数」把比赛分两半看胜率</span></h3><div class="scroll"><table id="impactTable"></table></div>
-      <p class="tiny">相关系数 = 个人表现分与本场净胜回合率（(我方−对方)/总回合）的皮尔逊相关，越接近 1 说明他打得好坏和输赢绑得越紧；接近 0 说明他的发挥不太受输赢影响（或对输赢影响小）。下限 / 上限 = 表现分第 20 / 80 百分位。样本量见表，少于 6 场不显示相关系数。</p></div>
+    <div class="card reveal"><details class="evidence"><summary>看证据 · 五个人各自的高分场和低分场</summary><div class="scroll"><table id="impactTable"></table></div>
+      <p class="tiny">按每个人的表现分中位数分组。P20、P80 是第 20、80 百分位。相关系数比较表现分和净胜回合率，只看它们是否同时变化，不能说明谁决定了胜负。少于 6 场不显示相关系数。</p></details></div>
   </section>
 
   <section class="blk" id="s-roles">
@@ -392,7 +392,7 @@
       <div class="legend-row"><span><i class="sw" style="background:var(--r-duel)"></i>决斗</span><span><i class="sw" style="background:var(--r-init)"></i>先锋</span><span><i class="sw" style="background:var(--r-ctrl)"></i>控场</span><span><i class="sw" style="background:var(--r-sent)"></i>哨卫</span></div>
     </div>
     <div class="card reveal">
-      <div class="tabs" id="heroTabs" role="tablist"></div>
+      <div class="tabs" id="heroTabs" role="group" aria-label="按队员看英雄池"></div>
       <div class="grid2">
         <div><h3>英雄表现</h3><div class="scroll"><table id="heroTable"></table></div></div>
         <div><h3>英雄 × 地图 <span class="tiny">格子 = 平均表现分（场数）</span></h3><div class="scroll"><table id="heroMap"></table></div></div>
@@ -401,35 +401,42 @@
   </section>
 
   <section class="blk" id="s-bench">
-    <div class="blk-head reveal"><div class="blk-no num">07</div><div class="blk-title"><h2>按位置对标</h2><div class="sub">只统计选手打该位置的比赛，和全部比赛里所有打该位置的玩家（含对手、路人）的平均值比</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">07</div><div class="blk-title"><h2>同位置怎么比</h2><div class="sub">选一个位置，看每个人和打这个位置的所有玩家相比，首杀、补枪和助攻各差多少。</div></div></div>
     <div class="card reveal">
-      <div class="tabs" id="roleTabs" role="tablist"></div>
+      <div class="tabs" id="roleTabs" role="group" aria-label="按位置看对比"></div>
       <div class="sub" id="roleHint" style="margin-bottom:10px"></div>
       <div class="scroll"><table id="benchTable"></table></div>
     </div>
   </section>
 
   <section class="blk" id="s-open">
-    <div class="blk-head reveal"><div class="blk-no num">08</div><div class="blk-title"><h2>开局对抗</h2><div class="sub">首杀 = 计分板「率先击败」。首杀占比是首杀数除以回合数；不能拿它替代某个队员的首杀对首死比</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">08</div><div class="blk-title"><h2>谁先拿到首杀</h2><div class="sub">首杀就是计分板上的「率先击败」。看谁常帮队友先拿人，再看第二个人能不能跟上。</div></div></div>
     <div class="grid2">
-      <div class="card reveal"><h3>每场开局胜率与结果 <span class="tiny">每个点是一场比赛</span></h3><div class="chart" id="openChart"></div><div id="openSummary" class="sub"></div></div>
+      <div class="card reveal"><h3>首杀占比和比赛结果 <span class="tiny">每个点是一场比赛</span></h3><div class="chart" id="openChart"></div><div id="openSummary" class="sub"></div></div>
       <div class="card reveal"><h3>个人首杀 <span class="tiny">每回合首杀数；竖线 = 该选手所打位置的全场基准</span></h3><div class="chart" id="fkChart"></div><p class="tiny">计分板没有「首死」数据，所以无法计算个人开局对枪的输赢比。</p></div>
     </div>
-    <div class="method" id="fkBounds"></div>
-    <div class="card reveal"><h3>首杀能换来多少回合 <span class="tiny">估算：用每场「首杀数 / 回合数 / 赢的回合」做回归</span></h3><div id="fkConv"></div></div>
+    <div class="card reveal"><h3>第一人拿到人，第二人跟到了吗？</h3>
+      <p class="sub">先在计分板找首杀更多却输了的比赛。回看时停在拿到首杀那一秒：队友能不能补、有没有人跟着进点？这些动作得看录像。</p>
+      <div id="openExamples" class="match-examples"></div>
+      <details class="evidence"><summary>怎么算 · 首杀之后能赢几回合</summary><div class="method" id="fkBounds"></div><div id="fkConv"></div></details></div>
   </section>
 
   <section class="blk" id="s-drivers">
-    <div class="blk-head reveal"><div class="blk-no num">09</div><div class="blk-title"><h2>回合胜负因素</h2><div class="sub">保留进攻、守包、回防、补枪和开局八项比较；这些是赛后指标，不是逐回合战术还原。</div></div></div>
-    <div id="roundAssumptions" class="method"></div>
-    <div class="kpis" id="drvKpis" style="margin-top:0"></div>
-    <div class="card reveal" style="margin-top:14px"><h3>胜局 vs 败局：差在哪 <span class="tiny">按和「净胜回合率」的相关程度排序，相关越强排得越前，不说明因果方向</span></h3><div class="scroll"><table id="factorTable"></table></div>
-      <p class="tiny">进攻回合是估算的（截图里没有上下半场比分）：上半场 12 回合，下包次数超过「总回合 − 12」的一方一定是先进攻的一方（进攻了 12 回合）；判断不了的场次和加时赛各按一半算。下包率 = 下包次数 ÷ 进攻回合；回防成功率 = 我方拆包 ÷ 对方下包；守包成功率 = 1 − 对方拆包 ÷ 我方下包；补枪率 = 补枪次数 ÷ 本队死亡次数（我方每死一个人，有多大比例被队友当场换回来）。</p></div>
-    <div class="grid2" style="margin-top:14px">
-      <div class="card reveal"><h3>补枪率差 vs 净胜回合 <span class="tiny">每个点是一场；横轴 = 我方补枪率 − 对方补枪率</span></h3><div class="chart" id="tradeScatter"></div></div>
-      <div class="card reveal"><h3>对方下包率 vs 净胜回合 <span class="tiny">每个点是一场；横轴 = 对方每个进攻回合下包的比例</span></h3><div class="chart" id="defScatter"></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">09</div><div class="blk-title"><h2>补枪、守包和回防</h2><div class="sub">计分板看得见下包和拆包次数，看不见回防时还剩几个人、有没有道具。先挑一件事练，再看录像。</div></div></div>
+    <div class="grid3 drill-grid">
+      <div class="card"><h3>开点时，第二人跟上了吗？</h3><p id="tradeCall"></p><p>第一人报要清哪边，第二人复述。被烟隔开就喊停，别隔着烟分两次进。</p></div>
+      <div class="card"><h3>守包时，谁看拆包？</h3><p id="holdCall"></p><p>一人能看到包，一人架回防入口。听到拆包先报，再一起拉出去。</p></div>
+      <div class="card"><h3>回防时，等得到队友吗？</h3><p id="retakeCall"></p><p>先报时间、人数和道具。还有时间就等第二路到位，烟封远点，再一起清近角。</p></div>
     </div>
-    <div class="card reveal" style="margin-top:14px"><h3>分地图的回合执行 <span class="tiny">统计范围内；红 = 明显差于对手，绿 = 明显好于对手</span></h3><div class="scroll"><table id="mapExec"></table></div></div>
+    <details class="evidence"><summary>怎么算 · 双方下包、补枪和助攻</summary><div id="roundAssumptions" class="method"></div>
+    <div class="kpis" id="drvKpis" style="margin-top:0"></div></details>
+    <div class="card reveal" style="margin-top:14px"><details class="evidence"><summary>看证据 · 赢和输的八项对比</summary><p class="tiny">按与净胜回合率的相关强度排序，不代表因果。</p><div class="scroll"><table id="factorTable"></table></div>
+      <p class="tiny">进攻回合是估算的（截图里没有上下半场比分）：上半场 12 回合，下包次数超过「总回合 − 12」的一方一定是先进攻的一方（进攻了 12 回合）；判断不了的场次和加时赛各按一半算。下包率 = 下包次数 ÷ 进攻回合；回防成功率 = 我方拆包 ÷ 对方下包；守包成功率 = 1 − 对方拆包 ÷ 我方下包；补枪率 = 补枪次数 ÷ 本队死亡次数，不能还原哪次阵亡被换掉，更不是补枪机会的成功率。</p></details></div>
+    <details class="evidence"><summary>看证据 · 补枪、对面下包和比分的关系</summary><div class="grid2" style="margin-top:14px">
+      <div class="card"><h3>补枪率差 vs 净胜回合 <span class="tiny">每个点是一场；横轴 = 我方补枪率 − 对方补枪率</span></h3><div class="chart" id="tradeScatter"></div></div>
+      <div class="card"><h3>对方下包率 vs 净胜回合 <span class="tiny">每个点是一场；横轴 = 对方每个进攻回合下包的比例</span></h3><div class="chart" id="defScatter"></div></div>
+    </div></details>
+    <div class="card reveal" style="margin-top:14px"><h3>换张图，哪一步更吃力？ <span class="tiny">下包率为估算。补枪按每次阵亡折算，不是机会成功率。红绿表示与对方或五成线相差至少 12 个百分点。</span></h3><div class="scroll"><table id="mapExec"></table></div></div>
   </section>
 
   <section class="blk" id="s-game">
@@ -440,81 +447,86 @@
   </section>
 
   <section class="blk" id="s-meta">
-    <div class="blk-head reveal"><div class="blk-no num">11</div><div class="blk-title"><h2>分段环境</h2><div class="sub" id="metaSub">你们这个分段最近真实在玩什么：统计全部比赛里 10 个人（含对手、路人）的英雄与阵容</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">11</div><div class="blk-title"><h2>常见对手</h2><div class="sub" id="metaSub">你们这个分段最近真实在玩什么：统计全部比赛里 10 个人（含对手、路人）的英雄与阵容</div></div></div>
     <div class="grid2">
-      <div class="card reveal"><h3>英雄出场与强度 <span class="tiny">出场率 = 出现在多少比例的比赛里（任一方）</span></h3><div class="scroll" style="max-height:520px"><table id="metaHeroes"></table></div>
+      <div class="card reveal"><h3>常碰到哪些英雄 <span class="tiny">出场率 = 出现在多少比例的比赛里（任一方）</span></h3><div class="scroll" style="max-height:520px"><table id="metaHeroes"></table></div>
         <p class="tiny">均分 = 所有用这个英雄的人的平均表现分；我方败率 = 对面用这个英雄的场次里我们输的比例（少于 3 场不算）；对面MVP = 对面全队最高分用这个英雄的次数；五人用 = 我们五人用过几次。</p></div>
       <div>
-        <div class="card reveal"><h3>谁在打爆我们 <span class="tiny">每场对面表现分最高的人用的英雄</span></h3><div class="chart" id="enemyTop"></div></div>
+        <div class="card reveal"><h3>对面分数最高的人用谁 <span class="tiny">每场对面表现分最高的人用的英雄</span></h3><div class="chart" id="enemyTop"></div></div>
         <div class="card reveal"><h3>阵容结构 <span class="tiny">决斗-先锋-控场-哨卫</span></h3><div id="metaComps"></div></div>
       </div>
     </div>
   </section>
 
   <section class="blk" id="s-comp">
-    <div class="blk-head reveal"><div class="blk-no num">12</div><div class="blk-title"><h2>阵容分析</h2><div class="sub">我方 5 人（含路人）每场的位置构成</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">12</div><div class="blk-title"><h2>阵容怎么搭</h2><div class="sub">我方 5 人（含路人）每场的位置构成</div></div></div>
     <div class="card reveal"><div id="compSummary"></div><div class="scroll" style="margin-top:12px"><table id="compTable"></table></div></div>
   </section>
 
   <section class="blk" id="s-trend">
     <div class="blk-head reveal"><div class="blk-no num">13</div><div class="blk-title"><h2>表现分走势</h2><div class="sub">按比赛日期，同日不分先后；金色底为含 bsq 高延迟场的记录。点名字隐藏 / 显示，虚线表示中间有未出场的比赛或比赛日。</div></div></div>
-    <div class="card reveal"><div class="seg" id="trendMode" role="group" aria-label="走势分组"><button type="button" data-mode="match">逐场</button><button type="button" data-mode="day">按日均分</button></div><p class="tiny" id="trendScope"></p><div class="series-legend" id="trendLegend"></div><div class="chart" id="trend"></div></div>
+    <div class="card reveal"><div class="seg" id="trendMode" role="group" aria-label="走势分组"><button type="button" data-mode="match">逐场</button><button type="button" data-mode="day">按日均分</button></div><p class="tiny" id="trendScope"></p><div class="series-legend" id="trendLegend" role="group" aria-label="选择走势中显示的队员"></div><div class="chart" id="trend"></div></div>
   </section>
 
   <section class="blk" id="s-player">
-    <div class="blk-head reveal"><div class="blk-no num">14</div><div class="blk-title"><h2>个人体检</h2><div class="sub" id="playerSub"></div></div></div>
-    <div class="tabs" id="playerTabs" role="tablist"></div>
+    <div class="blk-head reveal"><div class="blk-no num">14</div><div class="blk-title"><h2>队员打法与训练</h2><div class="sub" id="playerSub"></div></div></div>
+    <div class="tabs" id="playerTabs" role="group" aria-label="按队员看打法和训练"></div>
     <div id="playerPanel"></div>
   </section>
 
   <section class="blk" id="s-maps">
-    <div class="blk-head reveal"><div class="blk-no num">15</div><div class="blk-title"><h2>地图池</h2><div class="sub">大字 = 最近有记录日期的地图评分（同日多值显示范围）；小字 = 统计范围内在这张图的平均表现分。地图下方是英文名与包点数</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">15</div><div class="blk-title"><h2>哪张图该练</h2><div class="sub">大字是最近一天的地图评分，小字是所选比赛的平均表现分。</div></div></div>
     <div class="card reveal" style="padding:0"><div class="scroll" style="border:0"><table id="mapTable"></table></div></div>
     <div class="legend-row"><span><i class="sw heat4"></i>S（≥420）</span><span><i class="sw heat3"></i>A（315–419）</span><span><i class="sw heat1"></i>B 及以下（&lt;315）</span></div>
   </section>
 
   <section class="blk" id="s-issues">
-    <div class="blk-head reveal"><div class="blk-no num">16</div><div class="blk-title"><h2>团队问题</h2><div class="sub" id="issueSub"></div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">16</div><div class="blk-title"><h2>队里常问的事</h2><div class="sub" id="issueSub"></div></div></div>
     <div class="card reveal" id="teamIssues"></div>
   </section>
 
   <section class="blk" id="s-plan">
-    <div class="blk-head reveal"><div class="blk-no num">17</div><div class="blk-title"><h2>行动计划</h2><div class="sub">教练建议：团队约定 + 每人练什么 + 下一阶段看哪些数字</div></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">17</div><div class="blk-title"><h2>下一把怎么练</h2><div class="sub">开打前只选一个配合练。打完找一场回放，看看约好的动作做到了没有。</div></div></div>
     <div class="grid2">
       <div class="card reveal listbox todo"><h3>团队约定 <span class="tiny">每把都执行</span></h3><div id="planRules"></div></div>
       <div class="card reveal listbox todo"><h3>训练安排 <span class="tiny">按周执行</span></h3><div id="planTrain"></div></div>
     </div>
-    <div class="card reveal" style="margin-top:14px"><h3>下一阶段的团队指标 <span class="tiny">按当前统计范围自动判断</span></h3><div id="planGoals"></div></div>
+    <div class="card reveal" style="margin-top:14px"><details class="evidence"><summary>看证据 · 六个训练目标的进度</summary><p class="tiny">以下是练习参考线。补枪按阵亡数折算，拆包按对方下包数折算。首杀模型的偏差不是实际多赢的回合。</p><div id="planGoals"></div></details></div>
   </section>
 
   <section class="blk" id="s-matches">
-    <div class="blk-head reveal"><div class="blk-no num">18</div><div class="blk-title"><h2>逐场明细</h2><div class="sub">按日期倒序，同日不表示先后；点开看完整 10 人计分板（对手和路人不显示名字）</div></div><div class="right"><button class="btn" id="expandAll" type="button">全部展开</button></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">18</div><div class="blk-title"><h2>逐场计分板</h2><div class="sub">按日期倒序，同日不表示先后；点开看完整 10 人计分板（对手和路人不显示名字）</div></div><div class="right"><button class="btn" id="expandAll" type="button">全部展开</button></div></div>
     <div id="matchList"></div>
   </section>
 
   <section class="blk" id="s-help">
-    <div class="blk-head reveal"><div class="blk-no num">19</div><div class="blk-title"><h2>指标说明与数据局限</h2></div></div>
+    <div class="blk-head reveal"><div class="blk-no num">19</div><div class="blk-title"><h2>这些数字怎么看</h2></div></div>
     <div class="card reveal">
-      <ul>
+      <p>战绩看计分板，配合看录像。这里能查整场首杀、补枪、下包、拆包；哪一枪有没有人跟，不能从整场总数里猜。</p>
+      <div class="grid2 help-examples">
+          <div><h3>能查到哪一回合？</h3><p class="sub">有完整时间线，才能逐回合看输赢。没标首杀的回合，不能猜谁先进点。</p><div id="timelineLinks"></div></div>
+          <div><h3>下一把记什么？</h3><p class="sub">选一场，写下第一人进点时谁跟上了、下包时几打几、回防留了哪些道具，最后再补回合结果。</p><a href="#s-plan">看五人训练清单 ↗</a></div>
+      </div>
+      <details class="evidence"><summary>怎么算 · 数据来源、公式和缺失项</summary><ul>
         <li><b>回合执行指标（估算）</b>：下包率、回防成功率、守包成功率、补枪率都由计分板的下包 / 拆包 / 补枪 / 死亡总数算出。截图里没有上下半场比分，进攻回合按「上半场 12 回合 + 下包次数」推断哪一方先进攻，推断不了的按总回合一半估算（加时赛攻防交替，本来就是一半）。</li>
         <li><b>首杀转化（估算）</b>：用每场「我方首杀数、对方首杀数、我方赢的回合」做最小二乘回归，估出「拿到首杀的回合胜率」和「丢掉首杀的回合胜率」。这是聚合模型系数，不是逐回合记录；真实转化率可能落在更宽的条件区间内。</li>
         <li><b>游戏分项评价</b>：表现页「详细信息」右侧的箭头（双绿 +2、单绿 +1、横杠 0、单红 −1、双红 −2），由截图像素自动识别后人工抽查。它是游戏自己的判断，和本站的「位置基准」是两套不同口径。</li>
         <li><b>分段环境</b>：只代表你们最近打到的对手和路人（每场 10 人），不是全服数据。</li>
-        <li><b>表现分（0–500）</b>：计分板「表现评分」。沿用原版的 200、250、330、420 参考切点，不代表官方分段或全服均值。不同页面偶有分数差异，以计分板为准；总览的「数据与口径」可点开核查。</li>
+        <li><b>表现分（0–500）</b>：计分板「表现评分」。200、250、330、420 是队内的参考线，不代表官方分段或全服均值。不同页面偶有分数差异，以计分板为准；总览的「数据说明」可点开核查。</li>
         <li><b>每回合数据</b>：击杀、死亡、助攻、首杀、补枪、下包、拆包都用计分板总数 ÷ 回合数计算，所有比赛都有。</li>
         <li><b>表现页数据</b>：伤害、技能、地图评分、荣誉只有截了「表现」页的比赛才有，样本比计分板少；荣誉只记录了页面上显示的前 3 项。</li>
         <li><b>全场名次</b>：每场 10 人按表现分排名。<b>对位差</b>：我的表现分 − 对面打同一位置的选手平均分（对面没有同位置时不计）。</li>
         <li><b>位置基准</b>：全部比赛中所有打该位置的玩家（我方、路人、对手）的每回合平均值，只是本批记录的同位置均值，不能代表整个分段。</li>
-        <li><b>统计范围</b>：每人按自己的参赛记录取窗口，团队按比赛窗口。默认纳入边界当天所有记录；开启旧法时同日截取基于存储顺序，并不证明是最近打的 N 场。位置基准和逐场档案保留全样本。</li>
+        <li><b>统计范围</b>：每人按自己的参赛记录取窗口，团队按比赛窗口。默认纳入边界当天所有记录；只取指定场数时按同日记录顺序截取，并不证明是最近打的 N 场。位置基准和逐场档案保留全样本。</li>
         <li><b>已经补充的数据</b>：总览 → 逐场详情中有「针锋相对」与时间线记录，只展示确有截图的场次。针锋相对的击杀、阵亡、助攻汇总不等于首死，单场时间线不能外推其他场次。</li>
         <li><b>还需要什么</b>：补全开局时间、攻守方、双方经济、逐回合首杀与后续结果、技能效果和补枪机会，才能检验连打、开局转化和回防决策。</li>
-        <li><b>延迟分段</b>：从 2026-12-01 起，bsq 在场对局按本人报告的 70–90 ms 标记，全量保留。<a href="../index.html#latency">看两种同场对照与样本量 ↗</a></li>
-        <li>名次与评分为四轴数据参考，优缺点和方案是本期复盘评注，来自同版 notes.js；其余数字全部由 data.js 自动计算。</li>
-      </ul>
+        <li><b>延迟分段</b>：从 2026-12-01 起，bsq 在场对局按本人报告的 70–90 ms 标记，全量保留。<a href="../index.html#latency">看同场队友和场数 ↗</a></li>
+        <li>排名参考全场名次、同位置表现、游戏分项和低分场表现。打法是训练建议，不代表录像里已经出现过这种失误。</li>
+      </ul></details>
     </div>
   </section>
 
-  <div class="edition"><a href="../index.html">← 总览与筛选</a><a href="#topics">回到目录 ↑</a><a href="../archive/index.html">历史档案 ↗</a></div>
+  <div class="edition"><a href="../index.html">← 总览与筛选</a><a href="#topics">回到目录 ↑</a><!-- map-playbook --></div>
   <footer id="footer">数据来源：游戏内「比赛详情」计分板与表现页截图 · 页面数据自动计算</footer>
 </div>
 <div id="tip" hidden></div>
@@ -522,6 +534,6 @@
 <script src="../data.js"></script>
 <script src="notes.js"></script>
 <script src="bridge.js"></script>
-<script src="app.js?v=nav1"></script>
+<script src="app.js?v=game2"></script>
 </body>
 </html>

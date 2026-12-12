@@ -46,12 +46,13 @@ body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei"
  .toc a{min-height:44px;border-radius:10px}
 }
 @media(max-width:490px){#tocLinks{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:430px){.brand span{display:none}}
-@media(max-width:380px){
- #tocLinks{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:460px){.brand span{display:none}}
+@media(max-width:400px){
  #tocToggle{font-size:12px;padding:0 6px;gap:6px}
  .topbar .controls{gap:5px}
 }
+@media(max-width:380px){#tocLinks{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:340px){#winSeg button{padding-inline:4px}}
 .seg button{padding-block:7px}
 .seg button[aria-pressed=true]{background:var(--lemon);color:#162111}
 .edition{display:flex;align-items:center;gap:8px;margin:28px 0 12px;font-size:14px;flex-wrap:wrap}
@@ -98,3 +99,71 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 @media(max-width:620px){.wrap,.topbar .in{padding-inline:13px}.wrap{padding-bottom:35px}.edition{margin-top:18px;font-size:12px;gap:5px}.edition a,.edition b{padding:8px}.hero{padding-top:12px}.hero h1{font-size:34px}.hero h1 .outline{font-size:22px}.method{padding:11px 13px;font-size:13px}.scope{font-size:13px}.card{padding:15px}.kpi{padding:13px}.blk-head{gap:10px}.blk-no{font-size:25px}.blk-title h2{font-size:22px}.quick div{grid-template-columns:repeat(2,minmax(0,1fr))}.quick a{padding:5px 0;font-size:13px}.quick span{margin-right:2px}.topbar .brand{font-size:14px}.topbar .brand img{width:26px;height:26px}.seg button{padding:6px 9px}.kpis{gap:8px}.ping-mark{display:inline-block}.hero .meta{font-size:13px}.kpi .v{font-size:30px}}
 @media(max-width:380px){.edition a,.edition b{padding:7px 5px;font-size:11px}.topbar .brand{font-size:12px;gap:4px}.seg button{padding:6px}.wrap,.topbar .in{padding-inline:10px}.card{padding:12px}.pp-top .card{padding:11px}.scope{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Shared game-first cards; technical and sample-level details stay opt-in. */
+.wrap>.edition:first-child a:last-child{margin-left:0}
+.hero h1{font-size:clamp(34px,3.25vw,50px)}
+.hero h1 .outline{font-size:clamp(20px,2vw,27px)}
+#pingScope a,.round-call a,.evidence summary,.play-sides a{color:var(--focus);text-decoration:none;font-weight:700}
+#pingScope{margin-top:4px}
+.round-call{margin:15px 0;padding:16px 20px;border-radius:16px;border:1px solid var(--border);background:var(--surface)}
+.round-call a{font-size:19px}
+.round-call div,.match-examples,.play-sides{display:flex;flex-wrap:wrap;gap:9px}
+.round-call div{gap:6px 22px;margin:7px 0}
+.round-call span{font-size:14px}
+.round-call b{margin-left:5px}
+.round-call p,.ess p,.drill-grid p,.issue p,.listbox p{font-size:15px;line-height:1.8;overflow-wrap:anywhere;margin:6px 0}
+.round-call p,.ess .sub,.drill-grid p:first-of-type{color:var(--ink-2)}
+.evidence{margin:12px 0 0;color:var(--ink-2);font-size:14px;line-height:1.85;overflow-wrap:anywhere;min-width:0}
+.evidence summary{cursor:pointer;font-size:14px;padding:7px 0;line-height:1.6;list-style:none}
+.evidence summary::-webkit-details-marker{display:none}
+.evidence summary:before{content:'+';display:inline-block;margin-right:8px;font-size:16px}
+.evidence[open] summary:before{content:'−'}
+.evidence[open] summary{margin-bottom:8px}
+.card>.evidence:first-child,.chk .evidence{margin-top:0}
+.inline-data{padding:10px 16px}
+#s-table:not(:has(#showMoreRows[open])) .extra-data{display:none}
+#coreIce{background:none;padding:0;border:0;box-shadow:none}
+#coreIce .ice-roots a{background:var(--surface-2)}
+.ice-roots .n{font-size:19px;color:var(--focus);-webkit-text-stroke:0}
+.ess-grid{margin-top:14px}
+.ess-grid .game-step{border-left:3px solid var(--focus);padding:10px 16px;border-radius:0 12px 12px 0;background:var(--surface-2)}
+.game-step b{color:var(--focus);font-size:14px}
+.ess-viz{margin:14px 0 0}
+.ess-viz svg{width:100%;max-width:100%;height:auto}
+.match-examples{margin:15px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
+.match-examples a{display:flex;flex-direction:column;padding:12px 14px;border:1px solid var(--border);border-radius:12px;text-decoration:none;font-size:14px}
+.match-examples span{color:var(--ink-2);font-size:13px}
+.match-examples a:hover{background:var(--surface-2)}
+.play-sides{font-size:13px;gap:12px}
+.play-sides a{padding-block:6px}
+.pcard .nm{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.alias{color:var(--ink-2);font-size:13px;font-weight:500;letter-spacing:0}
+#teamIssues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#teamIssues .issue{margin:0;border-left:0;border-radius:13px;padding:15px;background:var(--surface-2)}
+.issue .sub{display:block;margin-top:4px}
+.issue .evidence{margin:4px 0 0}
+.drill-grid p:first-of-type{font-weight:600;margin:10px 0}
+@media(max-width:800px){#teamIssues{grid-template-columns:1fr}.round-call{padding:12px 14px}.round-call a{font-size:16px}.round-call div{gap:4px 16px}.round-call span{font-size:13px}.ess-grid{gap:10px}.ice-roots{gap:8px}}
+@media(max-width:480px){.round-call div{flex-direction:column}.round-call span{display:flex;justify-content:space-between;gap:6px}.round-call p,.ess p,.issue p,.drill-grid p,.listbox p{font-size:14px}}
+
+.grid2>.card+.card,.grid3>.card+.card,.pp-top>.card+.card{margin-top:0}
+.help-examples{margin:18px 0}
+.help-examples>div{padding:16px;border-radius:12px;background:var(--surface-2)}
+.help-examples p{margin:6px 0 10px}
+.help-examples a{display:inline-block;font-size:14px;text-decoration:none;padding-block:5px}
+#heroTabs button,#playerTabs button{justify-content:center}
+@media(max-width:550px){
+ #heroTabs,#playerTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ #heroTabs button,#playerTabs button{font-size:13px;padding:8px 0;gap:3px}
+ #heroTabs .dot,#playerTabs .dot{width:5px;height:5px}
+ #playerPanel .kv{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #playerPanel .kv>div{padding:8px;min-width:0}
+ #playerPanel .kv .v{font-size:19px}
+ #playerPanel .kv .r{font-size:10px}
+ #playerPanel .quote{font-size:17px;line-height:1.55}
+}
+@media(max-width:365px){
+ #heroTabs .dot,#playerTabs .dot{display:none}
+ #playerPanel .kv{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

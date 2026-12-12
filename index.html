@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#111412">
-  <meta name="description" content="无畏契约五人组排体检。一起看比赛、核对表现、确定下一场的调整。">
+  <meta name="description" content="无畏契约小队战报。一起看比赛、核对表现、确定下一场的调整。">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>回合之间 · 无畏契约五人组排体检</title>
+  <title>回合之间 · 无畏契约小队战报</title>
   <link rel="icon" href="./mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./report.css">
   <script src="./data.js" defer></script>
@@ -21,7 +21,7 @@
     <div class="wrap cap">
       <a href="#overview" class="brand" aria-label="回合之间，返回总览"><img width="38" height="38" alt="" src="./mark.svg">回合之间</a>
       <nav aria-label="战报目录">
-        <a href="#overview" aria-current="location">总览</a><a href="#review">复盘</a><a href="#squad">队员</a><a href="#matches">逐场</a><a href="#about">口径</a>
+        <a href="#overview" aria-current="location">总览</a><a href="#review">配合</a><a href="#squad">队员</a><a href="#matches">逐场</a><a href="#about">说明</a>
       </nav>
       <button id="theme" class="icon" aria-label="切换主题" title="切换主题"></button>
     </div>
@@ -31,32 +31,32 @@
       <div class="intro">
         <div>
           <div class="eyebrow"><i></i>VALORANT &nbsp; / &nbsp; 竞技模式</div>
-          <h1 id="title">五人组排体检</h1>
+          <h1 id="title">小队战报</h1>
         </div>
         <div class="filters" id="filters"></div>
       </div>
-      <div class="editions" role="navigation" aria-label="切换报告">
-        <a class="deep-link" href="./deep/index.html">深度复盘 <span>19 项专题 ↗</span></a>
-        <details id="explore"><summary>专题目录</summary><div class="jump-grid"><a href="./deep/index.html#s-core"><small>01</small>本质诊断</a>
-        <a href="./deep/index.html#s-rank"><small>02</small>实力排名</a>
-        <a href="./deep/index.html#s-team"><small>03</small>团队全局</a>
-        <a href="./deep/index.html#s-table"><small>04</small>数据总表</a>
-        <a href="./deep/index.html#s-lobby"><small>05</small>全场 10 人对比</a>
+      <div class="editions" role="navigation" aria-label="比赛复盘与地图打法">
+        <a class="deep-link" href="./deep/index.html">比赛复盘 <span>↗</span></a>
+        <details id="explore"><summary>19 项目录</summary><div class="jump-grid"><a href="./deep/index.html#s-core"><small>01</small>开点之后怎么接</a>
+        <a href="./deep/index.html#s-rank"><small>02</small>队员表现排名</a>
+        <a href="./deep/index.html#s-team"><small>03</small>团队战绩</a>
+        <a href="./deep/index.html#s-table"><small>04</small>五人数据总表</a>
+        <a href="./deep/index.html#s-lobby"><small>05</small>全场十人对比</a>
         <a href="./deep/index.html#s-roles"><small>06</small>位置与英雄池</a>
-        <a href="./deep/index.html#s-bench"><small>07</small>按位置对标</a>
-        <a href="./deep/index.html#s-open"><small>08</small>开局对抗</a>
-        <a href="./deep/index.html#s-drivers"><small>09</small>回合胜负因素</a>
+        <a href="./deep/index.html#s-bench"><small>07</small>同位置怎么比</a>
+        <a href="./deep/index.html#s-open"><small>08</small>谁先拿到首杀</a>
+        <a href="./deep/index.html#s-drivers"><small>09</small>补枪、守包和回防</a>
         <a href="./deep/index.html#s-game"><small>10</small>游戏分项评价</a>
-        <a href="./deep/index.html#s-meta"><small>11</small>分段环境</a>
-        <a href="./deep/index.html#s-comp"><small>12</small>阵容分析</a>
+        <a href="./deep/index.html#s-meta"><small>11</small>常见对手</a>
+        <a href="./deep/index.html#s-comp"><small>12</small>阵容怎么搭</a>
         <a href="./deep/index.html#s-trend"><small>13</small>表现分走势</a>
-        <a href="./deep/index.html#s-player"><small>14</small>个人体检</a>
-        <a href="./deep/index.html#s-maps"><small>15</small>地图池</a>
-        <a href="./deep/index.html#s-issues"><small>16</small>团队问题</a>
-        <a href="./deep/index.html#s-plan"><small>17</small>行动计划</a>
-        <a href="./deep/index.html#s-matches"><small>18</small>逐场明细</a>
-        <a href="./deep/index.html#s-help"><small>19</small>指标说明与数据局限</a></div></details>
-        <a class="archive-link" href="./archive/index.html">原版复盘 <span>· 30 场</span></a>
+        <a href="./deep/index.html#s-player"><small>14</small>队员打法与训练</a>
+        <a href="./deep/index.html#s-maps"><small>15</small>哪张图该练</a>
+        <a href="./deep/index.html#s-issues"><small>16</small>队里常问的事</a>
+        <a href="./deep/index.html#s-plan"><small>17</small>下一把怎么练</a>
+        <a href="./deep/index.html#s-matches"><small>18</small>逐场计分板</a>
+        <a href="./deep/index.html#s-help"><small>19</small>这些数字怎么看</a></div></details>
+        <!-- map-playbook -->
       </div>
       <noscript>请在浏览器中启用 JavaScript，以便在本机计算这份战报。</noscript>
       <div id="summary"></div>
@@ -65,7 +65,7 @@
     <section id="review" aria-label="团队复盘"></section>
     <section id="squad" aria-label="队员档案"></section>
     <section id="matches" aria-label="逐场记录"></section>
-    <section id="about" aria-label="数据与口径"></section>
+    <section id="about" aria-label="数据说明"></section>
   </main>
   <footer class="wrap"><span>回合之间 &nbsp; / &nbsp; 无畏契约 · 非官方组排记录</span><a href="#overview">回到顶部 ↑</a></footer>
   <dialog id="detail" aria-labelledby="detail-title"></dialog>
