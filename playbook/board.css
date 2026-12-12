@@ -1,0 +1,149 @@
+/* 与小队战报共用主题和字号；战术板不依赖网络字体或图片。 */
+[hidden]{display:none!important}
+#theme{font:24px/1 var(--sans)}
+main{padding-bottom:8px;overflow-wrap:anywhere}
+main a:not(.brand){color:var(--accent)}
+main button,main select,main input{font:600 14px/1.4 var(--sans);color:var(--text);background:var(--raised);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:7px 12px}
+main button[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+main input[type=number]{appearance:textfield;-moz-appearance:textfield}
+main input::-webkit-inner-spin-button,main input::-webkit-outer-spin-button{-webkit-appearance:none}
+main input::placeholder{color:var(--quiet);font-weight:400}
+main input:disabled,main select:disabled{background:var(--panel);color:var(--quiet)}
+main option{color:var(--text);background:var(--panel)}
+@media (hover:hover){main button:hover:enabled,main select:hover:enabled{border-color:var(--accent)}main a:hover{text-decoration:underline}}
+#main .intro{padding:30px 0 20px}
+#main h1{font-size:clamp(30px,3.2vw,43px);margin-top:7px}
+#main h2{font-size:clamp(23px,2.05vw,31px);margin-top:6px}
+h2 span{color:var(--quiet);font-weight:400}
+.board-tools,.switches,.presets,.seg,.step,.routePicker,.rail,.buyHeader,.statusRow,.opt,.force{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.board-tools{font-size:14px;font-weight:650;gap:20px}
+#maps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+#goPlan{display:none}
+#maps button{font-size:16px;padding:12px 5px;border-radius:14px;background:var(--panel)}
+#maps button[aria-pressed=true]{background:var(--lime)}
+#maps small{margin-top:5px;display:block;font:600 11px var(--mono);letter-spacing:.08em;color:var(--quiet)}
+#maps [aria-pressed=true] small{color:var(--ink)}
+.controlBox,.orders,.play,.roster>div,.checks{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.controlBox{padding:18px 22px;margin-top:13px}
+.switches,.statusRow,.buyHeader{justify-content:space-between}
+.seg,.step{gap:2px;flex-wrap:nowrap}
+.seg button,.step button{border-radius:6px;flex:1;white-space:nowrap}
+.seg button:first-child,.step button:first-child{border-radius:11px 6px 6px 11px}
+.seg button:last-child,.step button:last-child{border-radius:6px 11px 11px 6px}
+.step label,.opt,.subline,.help,.helper,.order p,.follow p,.timeline p,#squad>p,#rounds>p,#sources p,small,.presets>span{color:var(--quiet)}
+.step label,.opt,.subline,.help,.presets>span{font-size:13px}
+.opt{gap:7px;flex-wrap:nowrap}
+.step label{white-space:nowrap;padding:0 7px}
+#round{width:44px;min-height:38px;padding:3px 0;font-size:18px;text-align:center;background:transparent;border-color:transparent}
+#round:focus{border-color:var(--accent)}
+.rail{margin:15px 0 10px;display:flex;align-items:center;gap:20px}
+.rail button{min-height:33px;padding:5px 11px;font-size:13px}
+.numbers{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;flex:1}
+.numbers button{padding:4px 1px;font:600 14px var(--mono)}
+#main .rail [aria-pressed=true],.routePicker [aria-pressed=true]{background:var(--raised);color:var(--accent);border-color:var(--accent)}
+#main summary{padding-top:12px;font-size:15px}
+#main details{margin-top:13px}
+#walletStatus{font-weight:500;color:var(--accent);font-size:14px}
+.presets{margin:14px 0}
+.presets button{min-height:36px}
+.account,#prices{display:grid;grid-template-columns:1fr .9fr 1fr 1fr 1.5fr 1fr;gap:12px;align-items:end;padding:9px 0;border-top:1px solid var(--line)}
+.account>div{padding-bottom:8px}
+.account label,#prices label{color:var(--quiet);font-size:13px}
+.account input,.account select,#prices input{display:block;margin-top:4px;width:100%;font-size:16px;padding:6px 8px}
+.force{display:flex;align-items:center;gap:6px;margin:16px 0 9px;font-size:14px}
+.force input{min-height:0;accent-color:var(--accent);width:18px;height:18px}
+.micro{color:var(--accent);letter-spacing:.06em;font:600 13px/1.5 var(--mono)}
+.statusRow{margin:31px 0 16px;gap:15px}
+.routePicker{gap:6px}
+.routePicker button{font-size:14px;padding:8px 11px}
+.columns{display:grid;grid-template-columns: .82fr 1.18fr;gap:16px}
+.play{display:flex;flex-direction:column;overflow:hidden}
+.battle{padding:24px 25px 27px;background:linear-gradient(100deg,var(--lime) 0%,#c8ef60eb),url('../contour.svg') center/cover;color:var(--ink)}
+.battle .micro{color:inherit}
+.battle h3{font-size:clamp(20px,1.6vw,25px);line-height:1.48;margin-top:9px;letter-spacing:-.015em;text-wrap:pretty}
+.timeline,.follow,.orders{padding:22px 25px}
+.timeline>div+div{margin-top:17px}
+.timeline>div{padding-left:19px;position:relative}
+.timeline>div:before{content:'';position:absolute;width:7px;height:7px;background:var(--accent);top:9px;left:0;border-radius:50%}
+.timeline p,.follow p{margin-top:4px;font-size:15px;line-height:1.65}
+.follow{margin-top:auto;border-top:1px solid var(--line);background:var(--raised)}
+.orders h3{font-size:25px;margin-top:4px}
+.helper{font-size:14px;margin:10px 0 15px}
+.order{display:grid;grid-template-columns:86px 1fr;gap:10px;border-top:1px solid var(--line);padding:12px 0;font-size:15px}
+.name strong,.account strong,.roster strong{font:700 17px/1.4 var(--mono);color:var(--accent)}
+.name small{display:block;font-size:13px;margin-top:3px}
+.order p{margin-top:2px;font-size:14px}
+.order p.cash{font-size:13px;color:var(--gold);margin-top:4px}
+.orders .help{margin-top:4px}
+.warn{color:var(--hot)}
+#squad,#rounds,#sources{margin-top:54px}
+#squad>p,#rounds>p,#sources p,.checks p,.roster p{font-size:15px;line-height:1.75;margin-top:10px}
+.roster{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:18px}
+.roster>div{padding:16px;display:flex;flex-direction:column}
+.roster h3{margin:8px 0 6px}
+.roster p{margin-bottom:12px;font-size:14px}
+.roster .sub{margin:auto 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--quiet)}
+.checks{display:grid;grid-template-columns:1fr 1fr auto;gap:22px;margin-top:16px;padding:19px}
+.checks p{color:var(--quiet);margin-top:6px}
+.roundList{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.roundList button{display:grid;align-content:start;text-align:left;line-height:1.6;font-size:14px;font-weight:400;padding:13px}
+.roundList button span{margin-top:4px}
+#sources{border-top:1px solid var(--line);padding-top:20px}
+#sources a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:1080px){
+ .switches{justify-content:flex-start;gap:9px}.switches button,.opt select{padding-inline:9px}
+ .order{grid-template-columns:65px 1fr}.name strong{font-size:16px}.orders,.timeline,.follow,.battle{padding:18px}
+ .roster{grid-template-columns:repeat(3,1fr)}.roundList{grid-template-columns:repeat(2,1fr)}
+ .account{grid-template-columns:.85fr .8fr 1fr 1fr 1.2fr .8fr;gap:8px}
+ .account>div small{display:block}
+}
+@media(max-width:780px){
+ .columns,.checks{grid-template-columns:1fr}
+ .controlBox{padding:14px}.rail{display:grid;grid-template-columns:1fr;gap:8px}
+ .rail .seg{width:100%;display:flex}
+ #maps{grid-template-columns:repeat(4,1fr);gap:5px}
+ #maps button{padding:9px 3px;font-size:15px}
+ #maps small{display:none}
+ #goPlan{display:grid;place-items:center;font-size:14px;font-weight:600}
+ .account,#prices{grid-template-columns:repeat(3,1fr)}
+ .account>div small{display:inline}.roster{grid-template-columns:repeat(2,1fr)}
+ .switches{justify-content:space-between;gap:9px}.step button{padding-inline:10px}
+ .board-tools{gap:16px}.board-tools button{min-height:34px}
+ .timeline{padding:15px}.timeline>div+div{margin-top:11px}
+ .timeline p,.follow p{font-size:14px}
+ .checks{gap:14px}.routePicker{width:100%;display:grid;grid-template-columns:auto 1fr 1fr}
+ .routePicker button{height:100%;padding:7px;font-size:13px}
+ .order p{font-size:15px}.order p.cash{font-size:14px}
+ #main h2{letter-spacing:-.035em}
+}
+@media(max-width:570px){
+ #main .intro{padding:18px 0 14px;gap:10px;grid-template-columns:1fr}
+ .intro .board-tools{width:100%;font-size:13px}.board-tools button{margin-left:auto}
+ .step label{padding:0 3px}#round{width:36px;font-size:16px}
+ .switches .seg:first-child{flex:1}
+ #last,.rail{width:100%}
+ .opt{flex:1;gap:4px}.opt select{flex:1;min-width:0}
+ .numbers{grid-template-columns:repeat(6,1fr);gap:4px}
+ .rail{margin:10px 0}.rail button{min-height:33px}
+ .switches button,.opt select,.seg button,.step button{font-size:13px;padding-inline:6px}
+ .step button{min-width:33px}
+ .account,#prices{grid-template-columns:1fr 1fr}
+ .account{gap:8px 12px;padding:14px 0}.account>div{align-self:center;padding:0}
+ .account label{line-height:1.45}.account label:nth-child(5){grid-row:3;grid-column:1}
+ .account>div small{display:block}
+ .statusRow{margin-top:22px;gap:11px}
+ .roundList{grid-template-columns:1fr}
+ .roster{gap:7px}.roster>div{padding:12px}.roster small{font-size:12px}
+ .orders,.battle,.follow{padding:15px}
+ .order{grid-template-columns:58px 1fr;gap:8px}
+ .controlBox{padding:12px}
+ #walletStatus{font-size:12px}
+ #squad,#rounds,#sources{margin-top:34px}
+}
+@media(max-width:365px){
+ .switches{gap:6px}.switches button,.opt select,.seg button,.step button{font-size:12px;padding-inline:5px}
+ .step button{min-width:28px}.step label{font-size:12px}
+ #maps button{font-size:14px}.routePicker button{font-size:12px}
+ .roster{grid-template-columns:1fr}.name strong{font-size:15px}
+ nav a{font-size:12px}
+}

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111412"><meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>五排战术板 · 回合之间</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../report.css"><link rel="stylesheet" href="./board.css">
+  <script src="../data.js" defer></script><script src="./maps.js" defer></script>
+  <script src="./buy.js" defer></script><script src="./board.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到战术板</a>
+<header class="mast">
+  <div class="wrap cap">
+    <a class="brand" href="../index.html" aria-label="回到小队战报"><img alt="" src="../mark.svg" width="35" height="35">回合之间</a>
+    <nav aria-label="小队导航"><a href="../index.html">战报</a><a href="../deep/index.html">比赛复盘</a><a href="#main" aria-current="page">战术板</a><a href="#sources">依据</a></nav>
+    <button id="theme" class="icon" aria-label="切换主题">☼</button>
+  </div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+  <noscript>请开启 JavaScript，才能切换战术和计算本回合预算。</noscript>
+  <div class="intro"><div><div class="eyebrow"><i></i>国服竞技 · V26 第六幕</div><h1>五排战术板</h1></div>
+    <div class="board-tools"><a href="#squad">选谁打 ↘</a><a href="#rounds">逐回合 ↘</a><button id="reset">重开一局</button></div>
+  </div>
+  <div id="maps" role="group" aria-label="地图"></div>
+  <div class="controlBox">
+    <div class="switches">
+      <div class="seg" role="group" aria-label="当前攻守方"><button data-side="atk">进攻</button><button data-side="def">防守</button></div>
+      <div class="step"><button id="back" aria-label="上一回合">−</button><label for="round">第 <input id="round" type="number" min="1" max="999" value="1" inputmode="numeric" aria-label="全场第几回合"> 回合</label><button id="next" aria-label="下一回合">＋</button></div>
+      <div class="seg" id="last" role="group" aria-label="上一回合结果"><button data-prev="unknown">未填</button><button data-prev="win">上把赢</button><button data-prev="loss">上把输</button></div>
+      <label class="opt">对面<select id="enemy"><option value="unknown">还没看</option><option value="eco">多半省钱</option><option value="force">可能强起</option><option value="full">长枪齐</option><option value="stack">上次重防</option><option value="rush">连续快打</option></select></label>
+      <label class="opt">比分<select id="match"><option value="normal">非赛点</option><option value="us">我方赛点</option><option value="them">对面赛点</option></select></label>
+    </div>
+    <div class="rail" id="rail"></div>
+    <div class="subline" id="phase"></div>
+    <details id="wallet">
+      <summary><span>五人起枪</span><span id="walletStatus"></span></summary>
+      <p class="help">开买前填余额、身上留的枪甲和这回合缺的关键道具总价。已有技能就填 0。下把至少填商店<strong>还没花钱时</strong>的预估；不填就不预支。残甲不够用选“重买”。</p>
+      <div class="presets" id="presets"><span>试算</span><button data-set="full">全员 4500</button><button data-set="drop">一人缺枪</button><button data-set="second">手枪后 3000</button><button data-set="bonus">保下三把冲锋</button><button data-set="clear">清空试算</button></div>
+      <div id="accounts"></div>
+      <label class="force"><input type="checkbox" id="force">这把说好了全队强起，不给下回合留钱</label>
+      <p id="costTip" class="help"></p>
+      <details><summary>对照商店改价格</summary><div id="prices"></div><p class="help">只在本页试算。步枪按狂徒或幻影，冲锋枪按骇灵。没有算卖枪、残甲折扣或大招替代主枪。价格不一样就改，其他装备按实际占用的预算另扣。</p></details>
+    </details>
+  </div>
+  <div id="board" aria-live="polite"></div>
+  <div id="squad"></div>
+  <div id="rounds"></div>
+  <div id="sources">
+    <h2>国服图池与核对依据</h2>
+    <p>截至 2026-12-13（北京时间），国服端游 V26 第六幕竞技模式。<a href="https://www.sina.cn/news/detail/5353709186846352.html">《无畏契约》认证微博的七图名单</a>以排位为准，不拿职业比赛图池或队内截图反推。</p>
+    <p><a href="https://www.sina.cn/news/detail/5353663888362105.html">10 月 15 日国服开幕及盐海改动</a>、<a href="https://www.sina.cn/news/detail/5371435993276091.html">12 月 3 日国服维护</a>对照 Riot <a href="https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-08/">13.08</a> 与 <a href="https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-11/">13.11</a>。后者调整悍狼并修复问题，国服公告没有另列换图，也没写客户端构建号。</p>
+    <details><summary>地图、技能与这五个人的分工</summary>
+      <p><a href="https://playvalorant.com/en-us/maps/">Riot 地图手册</a>核对点数和地图机关；各图的改动与报点链接见上方阵容栏。中文是队内短称，区域英文按游戏小地图资料核对。<a href="https://playvalorant.com/en-us/agents/">英雄技能</a>以 Riot 为准。队内选人、角度和口令都是练习建议，不是官方最优解。</p>
+      <p>按战报里这张图选过的英雄和实际五排组合起草。优先让延迟低、状态稳的人拿第一身位，默认 wzyyn；临场高延迟就交给能补位的低延迟队友，先换口令和配套技能。bsq 自述高延迟时走二线探点、跟包。没有逐场段位和逐回合视角。地图评分不是排位，比分也还原不了真实站位。</p>
+    </details>
+    <details><summary>钱从哪来，谁能发枪</summary>
+      <p><a href="https://playvalorant.com/en-us/news/announcements/beginners-guide/">Riot 开局和换边规则</a>：国服普通竞技直接手枪局，没有选边刀局；打满 12 回合换边。12 比 12 后<a href="https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-1-03/">加时逐回合换边、领先两分取胜</a>，每回合<a href="https://playvalorant.com/en-gb/news/game-updates/valorant-patch-notes-5-05/">重置 5000</a>。大招点数看当局。</p>
+      <p>手枪局 800；赢一回合 3000，连败通常为 1900 / 2400 / 2900，击杀加 200，进攻成功下包全队各加 300。<a href="https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-1-11/">保枪有例外</a>：输时进攻没下包仍存活，或防守爆炸后存活，回合收入可能只有 1000。别在当前余额上重复加奖励，以下回合商店为准。</p>
+      <p><a href="https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-06/">Riot 13.06：狂徒、幻影同为 2900</a>；<a href="https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/">11.08：贤者墙调整</a>。其余默认价、收入与技能单价查<a href="https://wiki.playvalorant.com/en-us/Credits">社区整理的商店表</a>和<a href="https://wiki.playvalorant.com/en-us/Lightspeed">幻棱位移条目</a>，不是国服实时读数。</p>
+      <p>先给每人留关键技能钱和可用甲，再算能否五人步枪。先试都穿重甲，不够再退轻甲；哪怕钱加起来够，也必须有人单独付得起整把。只能帮队友买枪，不能发甲或技能。省钱和奖金局的可花上限取“下把至少”减步枪、重甲及下回合技能预留，不小于零，也不超过本回合余额。遇保枪例外，下一回合重新核对。</p>
+    </details>
+  </div>
+</main>
+<footer class="wrap"><span>回合之间 · 队内练习用</span><a href="#main">回到战术板 ↑</a></footer>
+</body>
+</html>
