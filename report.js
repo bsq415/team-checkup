@@ -321,6 +321,7 @@ function personalDetail() {
       <ul class="agent-list">${bullets.slice(0,5).join('')}</ul>${bullets.length>5?`<details><summary>其余英雄</summary><ul class="agent-list">${bullets.slice(5).join('')}</ul></details>`:''}
     </div>${playerGraphic(a)}</div>
     ${ping?`<p class="mini-ping">${icons.ping} ${ping}</p>`:''}
+    <a class="more-player" href="./deep/index.html?player=${a.id}#s-player">打开 ${a.id} 的深度体检 · 雷达、训练与目标 ${icons.open}</a>
     ${cards(insights.players?.[state.id])}${roles(a)}${technical(a)}
     </article>`;
 }
@@ -512,4 +513,6 @@ function nav(){
 }
 window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(nav);}},{passive:true});
 filters();render();nav();
+const entry=new URLSearchParams(location.search).get('match');
+if(entry!==null&&/^\d+$/.test(entry))showMatch(Number(entry));
 })();
