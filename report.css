@@ -32,6 +32,7 @@ svg{flex-shrink:0;vertical-align:middle}
 nav{height:100%;gap:clamp(20px,3vw,44px);margin-left:auto}
 nav a{position:relative;height:100%;display:grid;place-items:center;font-size:14px;color:var(--quiet);font-weight:600}
 nav a[aria-current]{color:var(--text)}
+.mast nav a[aria-disabled="true"]{color:var(--quiet);opacity:.48;cursor:not-allowed}
 nav a[aria-current]::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--accent)}
 .icon,.control,.select{border:1px solid var(--line);border-radius:10px}
 .icon,.control{height:40px;justify-content:center;gap:7px;flex-shrink:0}

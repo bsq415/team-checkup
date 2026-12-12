@@ -489,10 +489,26 @@ function render() {
     &&(state.period==='all'||state.period===m.period));
   state.page=0;
   $('status').textContent='已选 '+view.length+' 场，共 '+all.length+' 场。';
+  // 没有对局时只保留总览和筛选。移除 href，鼠标、回车和新标签都不会落到空节。
+  document.querySelectorAll('.mast nav a').forEach(a=>{
+    if(a.hash==='#overview')return;
+    if(!view.length){
+      if(a.hasAttribute('href'))a.dataset.resume=a.getAttribute('href');
+      a.removeAttribute('href');
+      a.setAttribute('role','link');
+      a.setAttribute('aria-disabled','true');
+      a.title=all.length?'清除筛选后可查看':'暂无比赛数据';
+    }else if(a.dataset.resume){
+      a.setAttribute('href',a.dataset.resume);
+      delete a.dataset.resume;
+      ['role','aria-disabled','title'].forEach(k=>a.removeAttribute(k));
+    }
+  });
   if(!view.length) {
     $('summary').innerHTML=all.length?`<div class="panel empty"><h2>没有符合条件的对局</h2><p>换个地图、阵容或延迟阶段试试。</p><button class="control" data-reset>清除筛选</button></div>`:
       '<div class="panel empty"><h2>等待比赛数据</h2><p>没有可读取的比赛。请检查本地数据文件是否完整。</p></div>';
     ['review','squad','matches','about'].forEach(id=>$(id).replaceChildren());
+    nav();
     return;
   }
   hero();review();squad();page();$('about').innerHTML=about();
@@ -514,7 +530,8 @@ document.addEventListener('click',ev=>{
     b.setAttribute('aria-expanded',String($('filter-list').classList.toggle('opened')));
   }else if(d.reset!==undefined){
     state.map=state.team=state.period='all'; refilter();
-    $('overview').scrollIntoView({block:'start'});$('f-map')?.focus({preventScroll:true});
+    $('overview').scrollIntoView({block:'start'});
+    ($('f-map')?.offsetWidth?$('f-map'):$('filter-toggle'))?.focus({preventScroll:true});
   }else if(d.step){peek(cursor+Number(d.step));}
   else if(d.match!==undefined)showMatch(Number(d.match),d.focus);
   else if(d.map!==undefined) {
@@ -545,6 +562,7 @@ function nav(){
   queued=false;
   const links=Array.from(document.querySelectorAll('nav a'));
   const selected=links.filter(a=>{
+    if(!a.hash)return false;
     const section=$(a.hash.slice(1));
     return section.children.length&&section.getBoundingClientRect().top<window.innerHeight*0.33;
   }).at(-1)||links[0];
@@ -554,8 +572,24 @@ window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFr
 filters();render();nav();
 const entry=new URLSearchParams(location.search).get('match');
 if(entry!==null&&/^\d+$/.test(entry)){
-  showMatch(Number(entry));
-  const timeline=$('detail').querySelector('.match-rounds');
+  const index=Number(entry), pos=view.findIndex(m=>m.index===index);
+  if(pos<0)return;
+  // 从复盘直达时也准备好本场所在的列表页，关窗后能接着看相邻比赛。
+  state.page=Math.floor((view.length-1-pos)/pageSize);
+  if(state.page)page();
+  showMatch(index);
+  const dlg=$('detail'), timeline=dlg.querySelector('.match-rounds');
   if(timeline&&new URLSearchParams(location.search).get('rounds')==='1')timeline.open=true;
+  // 初始 #matches 的浏览器定位可能在 showModal 后抢走焦点，不覆盖用户后续操作。
+  window.addEventListener('load',()=>requestAnimationFrame(()=>{
+    if(dlg.open&&(!dlg.contains(document.activeElement)||document.activeElement===dlg)){
+      $('close-dialog')?.focus({preventScroll:true});
+    }
+  }),{once:true});
+  dlg.addEventListener('close',()=>{
+    const row=document.querySelector('.match-row[data-match="'+index+'"]');
+    row?.focus({preventScroll:true});
+    row?.scrollIntoView({block:'center',behavior:'instant'});
+  },{once:true});
 }
 })();
