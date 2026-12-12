@@ -71,20 +71,14 @@
   .topbar .in { max-width: 1240px; margin: 0 auto; padding: 8px 18px; display: flex; align-items: center; gap: 14px; }
   .brand { font-weight: 900; letter-spacing: 0.08em; font-size: 13px; white-space: nowrap; }
   .brand i { font-style: normal; color: var(--muted); font-weight: 600; margin-left: 6px; }
-  .toc { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; }
-  .toc::-webkit-scrollbar { display: none; }
-  .toc a { text-decoration: none; color: var(--ink-2); font-size: 13px; padding: 5px 9px; border-radius: 999px; white-space: nowrap; }
+  .toc { flex: 1; }
+  .toc a { text-decoration: none; color: var(--ink-2); font-size: 13px; border-radius: 999px; }
   .toc a:hover, .toc a.on { color: var(--ink); background: var(--surface-3); }
   .controls { display: flex; gap: 8px; align-items: center; }
   .seg { display: inline-flex; border: 1px solid var(--border-2); border-radius: 999px; overflow: hidden; }
   .seg button { border: 0; background: transparent; color: var(--ink-2); padding: 5px 11px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
   .seg button[aria-pressed="true"] { background: var(--ink); color: var(--page); font-weight: 700; }
   .iconbtn { border: 1px solid var(--border-2); background: transparent; color: var(--ink-2); border-radius: 999px; width: 32px; height: 30px; cursor: pointer; font-size: 15px; }
-  @media (max-width: 860px) {
-    .topbar .in { flex-wrap: wrap; gap: 6px 10px; }
-    .toc { order: 3; flex-basis: 100%; }
-    .brand { flex: 1; }
-  }
 
   #error { background: #5a1717; color: #ffdcdc; border-radius: 12px; padding: 12px 16px; margin: 14px 0; }
   #warnings { background: var(--warn-bg); color: var(--warn-ink); border-radius: 12px; padding: 10px 16px; margin: 14px 0; font-size: 13px; }
@@ -121,7 +115,7 @@
   @media (prefers-reduced-motion: reduce) { .marquee .track { animation: none; } }
 
   /* ---------- 板块 ---------- */
-  section.blk { margin: 26px 0; scroll-margin-top: 70px; }
+  section.blk { margin: 26px 0; }
   .blk-head { display: flex; align-items: flex-end; gap: 16px; margin: 40px 0 14px; flex-wrap: wrap; }
   .blk-no { font-size: 56px; line-height: 0.8; font-weight: 800; color: transparent; -webkit-text-stroke: 1px var(--border-2); }
   .blk-title h2 { font-size: clamp(22px, 2.6vw, 30px); font-weight: 900; letter-spacing: 0.01em; }
@@ -306,13 +300,19 @@
   .lever b { font-size: 16px; }
   footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 40px; }
 </style>
-<link rel="stylesheet" href="./depth.css">
+<link rel="stylesheet" href="./depth.css?v=nav1">
 </head>
 <body>
 <div class="topbar"><div class="in">
-  <a class="brand" href="../index.html"><img alt="" src="../mark.svg" width="28" height="28">回合之间 <i> / 总览 ↗</i></a>
-  <nav class="toc" id="toc">
-    <a href="#s-core">本质</a><a href="#s-rank">排名</a><a href="#s-team">团队</a><a href="#s-table">总表</a><a href="#s-lobby">全场对比</a><a href="#s-roles">位置英雄</a><a href="#s-bench">位置对标</a><a href="#s-open">开局</a><a href="#s-drivers">胜负因素</a><a href="#s-game">游戏评价</a><a href="#s-meta">分段环境</a><a href="#s-comp">阵容</a><a href="#s-trend">走势</a><a href="#s-player">个人体检</a><a href="#s-maps">地图</a><a href="#s-issues">团队问题</a><a href="#s-plan">行动计划</a><a href="#s-matches">逐场</a><a href="#s-help">说明</a>
+  <a class="brand" href="../index.html" aria-label="回合之间 · 返回总览"><img alt="" src="../mark.svg" width="28" height="28"><span>回合之间</span><i> / 总览 ↗</i></a>
+  <nav class="toc" id="toc" aria-label="深度复盘栏目">
+    <button type="button" id="tocToggle" aria-controls="tocLinks" aria-expanded="false">全部栏目</button>
+    <div id="tocLinks">
+      <a href="#s-core">本质</a><a href="#s-rank">排名</a><a href="#s-team">团队</a><a href="#s-table">总表</a><a href="#s-lobby">全场对比</a>
+      <a href="#s-roles">位置英雄</a><a href="#s-bench">位置对标</a><a href="#s-open">开局</a><a href="#s-drivers">胜负因素</a><a href="#s-game">游戏评价</a>
+      <a href="#s-meta">分段环境</a><a href="#s-comp">阵容</a><a href="#s-trend">走势</a><a href="#s-player">个人体检</a><a href="#s-maps">地图池</a>
+      <a href="#s-issues">团队问题</a><a href="#s-plan">行动计划</a><a href="#s-matches">逐场</a><a href="#s-help">指标说明与局限</a>
+    </div>
   </nav>
   <div class="controls">
     <div class="seg" id="winSeg" role="group" aria-label="统计范围">
@@ -341,7 +341,7 @@
     <div class="kpis" id="kpis"></div>
     <div class="marquee" aria-hidden="true"><div class="track" id="marquee"></div></div>
   </header>
-  <details class="quick"><summary>专题目录 · 19 项</summary><div><a href="#s-core"><span>01</span> 本质诊断</a><a href="#s-rank"><span>02</span> 实力排名</a><a href="#s-team"><span>03</span> 团队全局</a><a href="#s-table"><span>04</span> 数据总表</a><a href="#s-lobby"><span>05</span> 全场 10 人对比</a><a href="#s-roles"><span>06</span> 位置与英雄池</a><a href="#s-bench"><span>07</span> 按位置对标</a><a href="#s-open"><span>08</span> 开局对抗</a><a href="#s-drivers"><span>09</span> 回合胜负因素</a><a href="#s-game"><span>10</span> 游戏分项评价</a><a href="#s-meta"><span>11</span> 分段环境</a><a href="#s-comp"><span>12</span> 阵容分析</a><a href="#s-trend"><span>13</span> 表现分走势</a><a href="#s-player"><span>14</span> 个人体检</a><a href="#s-maps"><span>15</span> 地图池</a><a href="#s-issues"><span>16</span> 团队问题</a><a href="#s-plan"><span>17</span> 行动计划</a><a href="#s-matches"><span>18</span> 逐场明细</a><a href="#s-help"><span>19</span> 指标说明与数据局限</a></div></details>
+  <details id="topics" class="quick"><summary>专题目录 · 19 项</summary><div><a href="#s-core"><span>01</span> 本质诊断</a><a href="#s-rank"><span>02</span> 实力排名</a><a href="#s-team"><span>03</span> 团队全局</a><a href="#s-table"><span>04</span> 数据总表</a><a href="#s-lobby"><span>05</span> 全场 10 人对比</a><a href="#s-roles"><span>06</span> 位置与英雄池</a><a href="#s-bench"><span>07</span> 按位置对标</a><a href="#s-open"><span>08</span> 开局对抗</a><a href="#s-drivers"><span>09</span> 回合胜负因素</a><a href="#s-game"><span>10</span> 游戏分项评价</a><a href="#s-meta"><span>11</span> 分段环境</a><a href="#s-comp"><span>12</span> 阵容分析</a><a href="#s-trend"><span>13</span> 表现分走势</a><a href="#s-player"><span>14</span> 个人体检</a><a href="#s-maps"><span>15</span> 地图池</a><a href="#s-issues"><span>16</span> 团队问题</a><a href="#s-plan"><span>17</span> 行动计划</a><a href="#s-matches"><span>18</span> 逐场明细</a><a href="#s-help"><span>19</span> 指标说明与数据局限</a></div></details>
 
   <section class="blk" id="s-core">
     <div class="blk-head reveal"><div class="blk-no num">01</div><div class="blk-title"><h2>本质诊断</h2><div class="sub" id="coreSub"></div></div></div>
@@ -514,7 +514,7 @@
     </div>
   </section>
 
-  <div class="edition"><a href="../index.html">← 总览与筛选</a><a href="#toc">回到目录 ↑</a><a href="../archive/index.html">历史档案 ↗</a></div>
+  <div class="edition"><a href="../index.html">← 总览与筛选</a><a href="#topics">回到目录 ↑</a><a href="../archive/index.html">历史档案 ↗</a></div>
   <footer id="footer">数据来源：游戏内「比赛详情」计分板与表现页截图 · 页面数据自动计算</footer>
 </div>
 <div id="tip" hidden></div>
@@ -522,6 +522,6 @@
 <script src="../data.js"></script>
 <script src="notes.js"></script>
 <script src="bridge.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=nav1"></script>
 </body>
 </html>

@@ -1529,6 +1529,31 @@
   var rt = null, lastW = 0;
   window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { var w = $("trend").clientWidth; if (w !== lastW) { lastW = w; renderCore(); renderTrend(); renderTeam(); renderLobby(); renderRoles(); renderOpening(); renderDrivers(); renderMeta(); } }, 150); });
 
+  // 顶栏实际高度随分栏、缩放和字体改变。展开的目录浮层不计入锚点偏移。
+  var bar = document.querySelector(".topbar"), toggle = $("tocToggle");
+  function closeToc() { toggle.setAttribute("aria-expanded", "false"); }
+  function syncBar() {
+    document.documentElement.style.setProperty("--bar-height", bar.offsetHeight + "px");
+    if (!toggle.offsetWidth) closeToc();
+  }
+  syncBar();
+  if ("ResizeObserver" in window) new ResizeObserver(syncBar).observe(bar);
+  else window.addEventListener("resize", syncBar);
+  on("tocToggle", "click", function () {
+    toggle.setAttribute("aria-expanded", toggle.getAttribute("aria-expanded") !== "true");
+  });
+  on("tocLinks", "click", function (e) { if (e.target.closest("a")) closeToc(); });
+  function dismissToc(e) { if (!$("toc").contains(e.target)) closeToc(); }
+  document.addEventListener("click", dismissToc);
+  document.addEventListener("focusin", dismissToc);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+      closeToc(); toggle.focus({ preventScroll: true });
+    }
+  });
+  document.querySelector('a[href="#topics"]').addEventListener("click", function () { $("topics").open = true; });
+  document.querySelectorAll("section.blk").forEach(function (s) { s.tabIndex = -1; });
+
   // 滚动出现动画 & 目录高亮
   if ("IntersectionObserver" in window) {
     var io = new IntersectionObserver(function (ents) { ents.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }); }, { rootMargin: "0px 0px -8% 0px" });
@@ -1536,7 +1561,11 @@
     var links = {};
     Array.prototype.forEach.call(document.querySelectorAll("#toc a"), function (a) { links[a.getAttribute("href").slice(1)] = a; });
     var so = new IntersectionObserver(function (ents) {
-      ents.forEach(function (en) { if (en.isIntersecting) { Object.keys(links).forEach(function (k) { links[k].classList.toggle("on", k === en.target.id); }); } });
+      ents.forEach(function (en) { if (en.isIntersecting) { Object.keys(links).forEach(function (k) {
+        links[k].classList.toggle("on", k === en.target.id);
+        if (k === en.target.id) links[k].setAttribute("aria-current", "location");
+        else links[k].removeAttribute("aria-current");
+      }); } });
     }, { rootMargin: "-45% 0px -50% 0px" });
     Array.prototype.forEach.call(document.querySelectorAll("section.blk"), function (s) { so.observe(s); });
   } else {
